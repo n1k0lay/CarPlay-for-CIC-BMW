@@ -1,4 +1,4 @@
-# CIC Next
+# CarPlay for CIC BMW
 
 > **Free software, made by the community, for the community. You should never have to pay for it. If someone sold it to you,
 > ask for your money back.**
