@@ -23,16 +23,8 @@ enum {
     CPL_LANG_NL, CPL_LANG_PT, CPL_LANG_PL, CPL_LANG_RU, CPL_LANGS
 };
 
-/* The CIC's language number -> column. Mapped are 1 de, 2 and 3 en, 4 es, 5 it,
- * 6 fr, 7 and 8 nl, 13 ru, 17 pt, 18 pl; every other number is shown in English. */
-static int cpl_lang_from_cic(int cic) {
-    static const unsigned char kByCic[19] = {
-        CPL_LANG_EN, CPL_LANG_DE, CPL_LANG_EN, CPL_LANG_EN, CPL_LANG_ES, CPL_LANG_IT, CPL_LANG_FR, CPL_LANG_NL,
-        CPL_LANG_NL, CPL_LANG_EN, CPL_LANG_EN, CPL_LANG_EN, CPL_LANG_EN, CPL_LANG_RU, CPL_LANG_EN, CPL_LANG_EN,
-        CPL_LANG_EN, CPL_LANG_PT, CPL_LANG_PL
-    };
-    return cic >= 0 && cic < (int)sizeof kByCic ? kByCic[cic] : CPL_LANG_EN;
-}
+/* Personal Russian UI build. The F13 text database reports 17 even for Russian. */
+static int cpl_lang_from_cic(int cic) { (void)cic; return CPL_LANG_RU; }
 
 /* Group 1, in CPPlugin.so (NOR flash, so no pointers: one string) and in libcicplay.so: the three button labels
  * and the status line while there is nothing to say. A line per language (en first, then de fr it es nl pt pl),
@@ -47,7 +39,7 @@ static const char kCplWords[] =
     "Verbinden|Loskoppelen|Instellingen|Wacht\n"   /* nl */
     "Ligar|Desligar|Definições|Em espera\n"   /* pt */
     "Połącz|Rozłącz|Ustawienia|Oczekiwanie\n"   /* pl */
-    "Подключить|Отключить|Настройки|Ожидайте\n";  /* ru */
+    "Подключить|Отключить|Настройки|Ожидание подключения\n";  /* ru */
 
 
 /* Appends word (CPL_W_*) in lang to out (at most cap - 1 bytes in all); returns the new length. */
@@ -177,10 +169,10 @@ static const struct cpl_tr kCplTr[] = {
     {CPL_MSG_S_PIC_ROW, "Bild: |Image : |Immagine: |Imagen: |Beeld: |Imagem: |Obraz: |Изображение: "},
     {CPL_MSG_S_PIC, "Bild|Image|Immagine|Imagen|Beeld|Imagem|Obraz|Изображение"},
     {CPL_MSG_S_SHARP, "Scharf|Nette|Nitida|Nítida|Scherp|Nítida|Ostry|Чёткое"},
-    {CPL_MSG_S_BALANCED, "Ausgewogen|Équilibrée|Equilibrata|Equilibrada|Gebalanceerd|Equilibrada|Wyważony|Среднее"},
+    {CPL_MSG_S_BALANCED, "Ausgewogen|Équilibrée|Equilibrata|Equilibrada|Gebalanceerd|Equilibrada|Wyważony|Баланс"},
     {CPL_MSG_S_SMOOTH, "Flüssig|Fluide|Fluida|Fluida|Vloeiend|Fluida|Płynny|Плавное"},
     {CPL_MSG_S_SHARP_IS, "Scharf: feinste Details, ruckelt eher|Nette : plus de détails, moins fluide|Nitida: più dettagli, meno fluida|Nítida: más detalle, menos fluida|Scherp: meeste detail, minst vloeiend|Nítida: mais detalhe, menos fluida|Ostry: najwięcej detali, mniej płynny|Чёткое: детальнее, менее плавное"},
-    {CPL_MSG_S_BALANCED_IS, "Ausgewogen: weicher, flüssiger|Équilibrée : plus douce, plus fluide|Equilibrata: più morbida, più fluida|Equilibrada: más suave, más fluida|Gebalanceerd: zachter, vloeiender|Equilibrada: mais suave, mais fluida|Wyważony: mniej ostry, płynniejszy|Среднее: мягче, плавнее"},
+    {CPL_MSG_S_BALANCED_IS, "Ausgewogen: weicher, flüssiger|Équilibrée : plus douce, plus fluide|Equilibrata: più morbida, più fluida|Equilibrada: más suave, más fluida|Gebalanceerd: zachter, vloeiender|Equilibrada: mais suave, mais fluida|Wyważony: mniej ostry, płynniejszy|Баланс: мягче и плавнее"},
     {CPL_MSG_S_SMOOTH_IS, "Flüssig: weicher, läuft am ruhigsten|Fluide : plus doux, le plus régulier|Fluida: più morbida, la più regolare|Fluida: más suave, la más regular|Vloeiend: zachter, loopt het rustigst|Fluida: mais suave, a mais regular|Płynny: mniej ostry, najrówniejszy ruch|Плавное: мягче, самое ровное движение"},
     {CPL_MSG_S_ADVANCED, "Erweitert|Avancé|Avanzate|Avanzado|Geavanceerd|Avançado|Zaawansowane|Дополнительно"},
     {CPL_MSG_S_DELAY_ROW, "Trennen nach: |Déconnexion après : |Scollega dopo: |Desconectar tras: |Loskoppelen na: |Desligar após: |Rozłącz po: |Отключать через: "},
@@ -213,7 +205,7 @@ static const struct cpl_tr kCplTr[] = {
     {CPL_MSG_SWITCH_CABLE, "Zuerst iPhone vom USB trennen|Débranchez d'abord l'iPhone de l'USB|Prima scollega l'iPhone dall'USB|Desconecte antes el iPhone del USB|Haal eerst de iPhone van de USB|Desligue primeiro o iPhone do USB|Najpierw odłącz iPhone'a od USB|Сначала отключите iPhone от USB"},
     {CPL_MSG_SWITCH_NO_DONGLE, "Kein WLAN-Adapter|Aucun adaptateur Wi-Fi|Nessun adattatore Wi-Fi|No hay adaptador Wi-Fi|Geen wifi-adapter|Sem adaptador Wi-Fi|Brak adaptera Wi-Fi|Нет адаптера Wi-Fi"},
     {CPL_MSG_PHONE_SWITCH, "Zu diesem Telefon wechseln|Passer à ce téléphone|Passa a questo telefono|Cambiar a este teléfono|Naar deze telefoon overschakelen|Mudar para este telefone|Przełącz na ten telefon|Переключить на этот телефон"},
-    {CPL_MSG_PHONE_CONNECTING, " (verbindet...)| (connexion...)| (collegamento...)| (conectando...)| (verbinden...)| (a ligar...)| (łączenie...)| (подключение...)"},
+    {CPL_MSG_PHONE_CONNECTING, " (verbindet...)| (connexion...)| (collegamento...)| (conectando...)| (verbinden...)| (a ligar...)| (łączenie...)| (связь…)"},
 };
 
 /* Group 3, only in libcicplay.so: the settings page (the Settings button). Laid out like group 1: a line per
@@ -231,7 +223,7 @@ static const char kCplSetWords[] =
     "Logbestanden|Auto-openen|Niet opgeslagen|crash|HMI ontbreekt|USB ontbreekt|pauze\n"   /* nl */
     "Registos|Início auto|Não guardado|falha|HMI ausente|USB ausente|pausa\n"   /* pt */
     "Logi|Autostart|Nie zapisano|awaria|brak HMI|brak USB|pauza\n"   /* pl */
-    "Логи|Автооткрытие|Не сохранено|сбой|нет HMI|нет USB|пауза\n";   /* ru */
+    "Логи|Автозапуск|Не сохранено|сбой|нет HMI|нет USB|пауза\n";   /* ru */
 
 /* Appends settings word (CPL_S_*) in lang to out (at most cap - 1 bytes in all); returns the new length. */
 static unsigned cpl_set_put(char *out, unsigned len, unsigned cap, int word, int lang) {

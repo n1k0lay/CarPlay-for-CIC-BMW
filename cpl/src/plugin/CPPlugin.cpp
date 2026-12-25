@@ -67,7 +67,11 @@ int unlink(const char*);
 int rename(const char*, const char*);
 int mkdir(const char*, int);
 int access(const char*, int);
+#ifdef CPL_UBIS
+#include <stdint.h>
+#else
 struct timespec { long tv_sec; long tv_nsec; };
+#endif
 int clock_gettime(int, struct timespec*);
 int nanosleep(const struct timespec*, struct timespec*);
 unsigned int sleep(unsigned int);
@@ -351,6 +355,11 @@ static void sh_buttons(void* a) {
         b[cpl_word_put(b, 0, sizeof b, CPL_W_BTN_CONNECT + i, sh_lang)] = 0;
         sh_ui(a, MODEL_BTN_FIRST + i, b);
     }
+    sh_ui(a, 443, "Телефоны");
+    sh_ui(a, 444, "Добавить телефон");
+    sh_ui(a, 445, "Удаление телефона");
+    sh_ui(a, 446, "Сопряжение Bluetooth");
+    sh_ui(a, 447, "Тёмная тема");
     sh_ui(a, MODEL_GAP, " ");
 }
 static void sh_trigger_event(void* a, unsigned e) {
@@ -842,7 +851,7 @@ static int sh_lang_menus() {
 static void sh_lang_set(void* app, int cic) {
     sh_cic_lang = cic;
     sh_lang = cpl_lang_from_cic(cic);
-    sh_clog_val("page language (0 en, 1 de, 2 fr, 3 it, 4 es, 5 nl, 6 pt, 7 pl)", sh_lang);
+    sh_clog_val("page language (0 en, 1 de, 2 fr, 3 it, 4 es, 5 nl, 6 pt, 7 pl, 8 ru)", sh_lang);
     if (!app) return;
     sh_buttons(app);
     if (!sh_hmi) sh_status_pre(app);

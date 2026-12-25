@@ -27,7 +27,11 @@ int unlink(const char*);
 int rename(const char*, const char*);
 int mkdir(const char*, int);
 int access(const char*, int);
+#ifdef CPL_UBIS
+#include <stdint.h>
+#else
 struct timespec { long tv_sec; long tv_nsec; };
+#endif
 int clock_gettime(int, struct timespec*);
 int nanosleep(const struct timespec*, struct timespec*);
 unsigned int sleep(unsigned int);
@@ -6338,7 +6342,7 @@ extern "C" void cicplay_hmi_lang(int cic_lang) {
     int lang = cpl_lang_from_cic(cic_lang);
     if (lang == g_lang) { state_show(g_app, 1); return; }   /* CPPlugin.so leaves that button to us */
     g_lang = lang;
-    clog_val("texts: page language (0 en, 1 de, 2 fr, 3 it, 4 es, 5 nl, 6 pt, 7 pl)", lang);
+    clog_val("texts: page language (0 en, 1 de, 2 fr, 3 it, 4 es, 5 nl, 6 pt, 7 pl, 8 ru)", lang);
     void* app = g_app;
     if (!app) return;
     if (g_set_shown) set_show(app);

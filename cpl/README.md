@@ -7,6 +7,17 @@
 CPPlugin and libcicplay: wired and wireless Apple CarPlay on the CIC HIGH head unit (QNX 6.3.2, SH4), with its
 installer and the stick's settings. It is installed by its own USB stick and leaves Android Auto (`../aa/`) alone.
 
+## ubis
+
+Для этой версии можно использовать [ubis/qnx6-sh4-toolchain](https://github.com/ubis/qnx6-sh4-toolchain) с GCC 13.5 в Linux. Переменная `CPL_UBIS=1` включает этот режим. Для стандартного SDK оставьте её незаданной. До запуска подготовьте подмодули и образы DSP по инструкции ниже. Каталог `DSP_BUILD` должен содержать уже собранные декодеры. Выполните из корня репозитория в контейнере с компилятором следующие команды.
+
+```sh
+export CPL_UBIS=1 DSP_BUILD=/dsp
+python3 cpl/tools/build.py --out /cpl-output
+```
+
+Проверенная версия контейнера — `ghcr.io/ubis/qnx6-sh4-toolchain@sha256:84d34bde358ae10334d38c4f8dbef62e87d48dbfb03b9d2bb9088d48e932ad7a`. Личные ключи и сертификаты храните вне репозитория.
+
 ## Getting the sources
 
 ```
@@ -581,7 +592,7 @@ Built on:
 - wdijahah: [bmw-cic-mmi](https://github.com/wdijahah/bmw-cic-mmi), the CarPlay port
 
 Credits, in alphabetical order: 0lfu, as4, cars-done, ChadS24, dertechnikfrea, DutchE91, frvnzz, FullBashes, gozmanyoni,
-Hashmi92, Jamesgames323, K2xan, Kamil Pyszkowski, m-zeb, patrus28, scrypt_tokens, Smart-Zeppelin, SwissTemp, Szymon Orzeł
+Hashmi92, Jamesgames323, K2xan, Kamil Pyszkowski, m-zeb, n1k0lay, patrus28, scrypt_tokens, Smart-Zeppelin, SwissTemp, Szymon Orzeł
 (szymon020), ubis, z4e89-cic.
 
 Tested in their cars: cars-done, dertechnikfrea, z4e89-cic, and everyone else who tested and sent logs.

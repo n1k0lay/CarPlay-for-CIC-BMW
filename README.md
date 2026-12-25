@@ -4,6 +4,14 @@
 > ask for your money back.**
 > Get it free at https://github.com/gozmanyoni/bmw-cic-androidauto-carplay.
 
+## Русская сборка CarPlay от n1k0lay
+
+Форк [gozmanyoni](https://github.com/gozmanyoni/bmw-cic-androidauto-carplay) на базе `114bb06`. В меню плагина выбран русский язык. Добавлен перевод экранов телефона, сопряжения и тёмной темы. Заголовки и кнопки передаются в CIC через UTF-16. Язык интерфейса iPhone задаётся на телефоне.
+
+В [сборке с GCC 13](cpl/README.md#ubis) исправлено выравнивание сегментов CPPlugin.so для загрузчика QNX 6.3.2. Меню проверено в IDEmu на профиле F13-US. Подключение iPhone, звук, видео и работа в автомобиле не проверены.
+
+## Upstream project
+
 Apple CarPlay and Android Auto on the original screen of a BMW with the **CIC HIGH** head unit (Navigation Professional),
 used with the iDrive controller and the car's own speakers. No extra screen or video box. They are two separate plugins,
 [CarPlay](cpl/README.md) and [Android Auto](aa/README.md); you can install one or both.
