@@ -80,7 +80,7 @@
 
 /* The About page (cpl_about_hmi.h). A word to the users, no condition of any licence. */
 #define CPL_MSG_AB "About"
-#define CPL_MSG_AB_NAME "CarPlay for BMW CIC"
+#define CPL_MSG_AB_NAME "CIC Next"
 #define CPL_MSG_AB_FREE "Free software, made by the community, for the community."
 #define CPL_MSG_AB_PAID "You should never have to pay for it. If someone sold it to you, ask for your money back."
 #define CPL_MSG_AB_GET "Get it free at"

@@ -1,4 +1,4 @@
-# CarPlay and Android Auto for the BMW CIC
+# CIC Next
 
 > **Free software, made by the community, for the community. You should never have to pay for it. If someone sold it to you,
 > ask for your money back.**
