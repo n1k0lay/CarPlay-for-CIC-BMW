@@ -70,7 +70,7 @@ sent = [line.split("\t") for line in run.stdout.splitlines()]
 for lang in range(9):
     page = {int(m): t for l, m, t in sent if int(l) == lang and m != "758"}
     assert list(page) == rows, (lang, len(page), len(rows))
-    assert page[1099] == "CIC Next"
+    assert page[1099] == "CarPlay for CIC BMW"
     assert page[1101] == "Доработки и перевод: n1k0lay"
     assert page[1104] + page[1105] == "github.com/gozmanyoni/bmw-cic-androidauto-carplay"
     for m, t in page.items():
