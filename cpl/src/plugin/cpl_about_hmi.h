@@ -4,7 +4,7 @@
  * after about 36 characters. Names come from cpl_credits.h, as many in a row as fit. */
 #include "cpl_credits.h"
 
-enum { AB_ROW = 707, AB_ROW_TEXT = 747, AB_TITLE = 758, AB_EVENT = 834, AB_FIRST = 1099, AB_ROWS = 38, AB_WIDE = 34 };
+enum { AB_ROW = 707, AB_ROW_TEXT = 747, AB_TITLE = 758, AB_EVENT = 834, AB_FIRST = 1100, AB_ROWS = 37, AB_WIDE = 34 };
 
 static unsigned about_chars(const char* s) { unsigned n = 0; for (; *s; ++s) if ((*s & 0xc0) != 0x80) ++n; return n; }
 
@@ -24,7 +24,6 @@ static void about_show(void* app) {
     b[tr_append(b, 0, sizeof b, CPL_MSG_AB)] = 0; ui(app, AB_TITLE, b);
     ui(app, row++, CPL_MSG_AB_NAME);
     b[put_cap(b, tr_append(b, 0, sizeof b, CPL_MSG_S_VERSION), sizeof b, CPL_VERSION)] = 0; ui(app, row++, b);
-    ui(app, row++, "Доработки и перевод: n1k0lay");
     n = put_cap(b, tr_append(b, 0, sizeof b, CPL_MSG_AB_FREE), sizeof b, " ");
     b[tr_append(b, n, sizeof b, CPL_MSG_AB_PAID)] = 0; ui(app, row++, b);
     b[tr_append(b, 0, sizeof b, CPL_MSG_AB_GET)] = 0; ui(app, row++, b);

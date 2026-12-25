@@ -42,7 +42,7 @@ else:
 app = ET.parse(src / "plugin/CPPlugin.xml").getroot().find("pluginApp")
 page = next(e for e in app.iter("hmiState") if e.get("id") == "904")
 rows = [int(e.get("model")) for e in page.iter("label")]
-assert rows == list(range(1099, 1099 + len(rows))) and not list(page.iter("property"))
+assert rows == list(range(1100, 1100 + len(rows))) and not list(page.iter("property"))
 code = r"""
 #include <assert.h>
 #include <stdio.h>
@@ -70,8 +70,7 @@ sent = [line.split("\t") for line in run.stdout.splitlines()]
 for lang in range(9):
     page = {int(m): t for l, m, t in sent if int(l) == lang and m != "758"}
     assert list(page) == rows, (lang, len(page), len(rows))
-    assert page[1099] == "CarPlay for CIC BMW"
-    assert page[1101] == "Доработки и перевод: n1k0lay"
+    assert page[1100] == "CarPlay for CIC BMW"
     assert page[1104] + page[1105] == "github.com/gozmanyoni/bmw-cic-androidauto-carplay"
     for m, t in page.items():
         assert t and (m in info or len(t) <= 36), (lang, t)

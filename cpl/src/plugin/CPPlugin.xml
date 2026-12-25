@@ -205,7 +205,6 @@
       <raDataModel id="1035" />
       <raImageModel id="1040" />
       <raDataModel id="1041" />
-      <raDataModel id="1099" />
       <raDataModel id="1100" />
       <raDataModel id="1101" />
       <raDataModel id="1102" modelType="Info" />
@@ -421,7 +420,6 @@
       <!-- its rows can be selected, so that the knob scrolls it (cpl_about_hmi.h) -->
       <hmiState id="904" text="About" textModel="758">
         <components>
-          <label id="1199" text="" model="1099" />
           <label id="1200" text="" model="1100" />
           <label id="1201" text="" model="1101" />
           <label id="1202" text="" model="1102" />

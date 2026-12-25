@@ -4,7 +4,7 @@
 > ask for your money back.**
 > Get it free at https://github.com/gozmanyoni/bmw-cic-androidauto-carplay.
 
-## Русская сборка CarPlay от n1k0lay
+## Русская сборка CarPlay
 
 Форк [gozmanyoni](https://github.com/gozmanyoni/bmw-cic-androidauto-carplay) на базе `114bb06`. В меню плагина выбран русский язык. Добавлен перевод экранов телефона, сопряжения и тёмной темы. Заголовки и кнопки передаются в CIC через UTF-16. Язык интерфейса iPhone задаётся на телефоне.
 
