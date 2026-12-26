@@ -7449,8 +7449,8 @@ k_gx_3:
 	b	.s2	.Ldone_k_gx_3
 	nop	5
 
-; k_hup: 48 instructions, 10 cycles per iteration (the units allow 9), 4 iterations overlap
-;   k: s r32 t d
+; k_hup: 48 instructions, 9 cycles per iteration (the units allow 9), 5 iterations overlap
+;   k: s r32 t u d
 	.global	k_hup
 	.section .text.k_hup,"ax",@progbits
 	.align	5
@@ -7459,278 +7459,333 @@ k_hup:
 ||	mv	.l2x	a4, b1
 ||	mvc	.s2	csr, b2
 	and	.l2	-2, b2, b5
-||	addk	.s2	-8, b15
+||	addk	.s2	-16, b15
 	mvc	.s2	b5, csr
 ||	stw	.d2t2	b2, *+b15[1]
 	mv	.s2	b4, b2
-||	cmpgt	.l2	4, b4, b0
+||	cmpgt	.l2	5, b4, b0
 ||	stw	.d2t1	a0, *+b15[2]
-	ldw	.d1t1	*+a0[1], a19
-||	ldw	.d2t2	*+b1[0], b21
-	ldw	.d1t1	*+a0[2], a21
-||	ldw	.d2t2	*+b1[3], b19
+	stw	.d2t2	b3, *+b15[3]
+	ldw	.d1t1	*+a0[0], a19
+	ldw	.d1t1	*+a0[3], a21
+||	ldw	.d2t2	*+b1[1], b19
+	ldw	.d1t1	*+a0[4], a23
+||	ldw	.d2t2	*+b1[2], b21
 ||	[b0]	b	.s2	.Lflat_k_hup
 	nop	4
-	add	.l1x	-5, b2, a17
-	nop	3
-	lddw	.d1t2	*+a21[3], b9:b8
-||	nop
+	add	.l1x	-6, b2, a17
+	nop	1
+	lddw	.d2t1	*+b21[1], a7:a6
 ||	nop
 	nop	2
-	lddw	.d1t2	*+a21[1], b7:b6
-	lddw	.d1t1	*+a21[2], a5:a4
-	shru	.s2	b9, 20, b23
-	extu	.s2	b9, 12, 22, b6
-||	ldndw	.d2t1	*+b21(b23), a7:a6
-	extu	.s2	b9, 22, 22, b9
-||	ldndw	.d2t1	*+b21(b6), a7:a6
-	lddw	.d1t2	*a21++[4], b5:b4
-||	shru	.s2	b7, 20, b23
-	ldndw	.d2t1	*+b21(b23), a7:a6
-	lddw	.d1t2	*+a21[3], b9:b8
-||	extu	.s2	b7, 12, 22, b25
-	extu	.s2	b7, 22, 22, b7
-||	ldndw	.d2t2	*+b21(b25), b17:b16
-||	packl4	.l1	a7, a6, a25
-	ldndw	.d2t1	*+b21(b9), a9:a8
-||	packh4	.l1	a7, a6, a7
-||	shl	.s2	b8, 8, b9
-||	dotpu4	.m1x	a25, b8, a23
-	lddw	.d1t2	*+a21[1], b7:b6
-||	dotpsu4	.m1	a5, a7, a6
-	lddw	.d1t1	*+a21[2], a5:a4
-||	packl4	.l1	a7, a6, a5
-||	shl	.s2	b6, 8, b25
-||	dotpu4	.m1x	a25, b9, a27
-	ldndw	.d2t2	*+b21(b7), b17:b16
-||	shru	.s2	b9, 20, b23
-	packh4	.l2	b17, b16, b23
-||	dotpu4	.m2x	b6, a5, b23
-||	extu	.s2	b9, 12, 22, b6
-||	ldndw	.d2t1	*+b21(b23), a7:a6
-	dotpu4	.m2x	b25, a5, b5
-||	extu	.s2	b9, 22, 22, b9
-||	ldndw	.d2t1	*+b21(b6), a7:a6
+	lddw	.d2t2	*b21++[4], b7:b6
+||	lddw	.d1t1	*+a21[1], a5:a4
+	nop	1
+	shru	.s1	a7, 20, a5
+	extu	.s1	a7, 22, 22, a5
+||	ldndw	.d1t2	*+a19(a5), b17:b16
+	extu	.s1	a7, 12, 22, a27
+||	ldndw	.d1t1	*+a19(a5), a9:a8
+	ldndw	.d1t2	*+a19(a27), b9:b8
+||	shl	.s1	a6, 8, a27
+	lddw	.d2t1	*+b21[1], a7:a6
+||	lddw	.d1t2	*a21++[4], b9:b8
+||	shru	.s1	a5, 20, a29
+	ldndw	.d1t2	*+a19(a29), b17:b16
+||	shl	.s1	a4, 8, a25
+	packl4	.l2	b17, b16, b17
+	lddw	.d2t2	*b21++[4], b7:b6
+||	lddw	.d1t1	*+a21[1], a5:a4
 ||	packh4	.l1	a9, a8, a9
-	lddw	.d1t2	*a21++[4], b5:b4
-||	shru	.s2	b7, 20, b23
-||	dotpsu4	.m2	b5, b23, b4
-||	dotpsu4	.m1	a4, a9, a27
-||	pack2	.l1	a6, a27, a6
-	ldndw	.d2t1	*+b21(b23), a7:a6
-||	add2	.l1	a6, a19, a9
-	lddw	.d1t2	*+a21[3], b9:b8
-||	extu	.s2	b7, 12, 22, b25
-||	packh4	.l2	b17, b16, b17
-||	shr2	.s1	a9, 6, a9
-	extu	.s2	b7, 22, 22, b7
-||	ldndw	.d2t2	*+b21(b25), b17:b16
-||	dotpsu4	.m2	b4, b17, b27
-||	packl4	.l1	a7, a6, a25
-	pack2	.l2	b4, b5, b17
-||	ldndw	.d2t1	*+b21(b9), a9:a8
-||	packh4	.l1	a7, a6, a7
-||	shl	.s2	b8, 8, b9
-||	dotpu4	.m1x	a25, b8, a23
-||	pack2	.s1	a27, a23, a23
-	lddw	.d1t2	*+a21[1], b7:b6
-||	dotpsu4	.m1	a5, a7, a6
-||	add2	.l1	a23, a19, a5
-	lddw	.d1t1	*+a21[2], a5:a4
-||	packl4	.l1	a7, a6, a5
-||	shl	.s2	b6, 8, b25
-||	dotpu4	.m1x	a25, b9, a27
-||	shr2	.s1	a5, 6, a7
-	ldndw	.d2t2	*+b21(b7), b17:b16
-||	add2	.l1x	a19, b17, a9
-||	pack2	.l2	b27, b23, b7
-||	shru	.s2	b9, 20, b23
-||	spacku4	.s1	a9, a7, a7
-	packh4	.l2	b17, b16, b23
-||	dotpu4	.m2x	b6, a5, b23
-||	shr2	.s1	a9, 6, a25
-||	extu	.s2	b9, 12, 22, b6
-||	ldndw	.d2t1	*+b21(b23), a7:a6
+||	extu	.s1	a5, 22, 22, a7
+	packh4	.l2	b9, b8, b31
+||	dotpu4	.m1x	a6, b17, a7
+||	extu	.s1	a5, 12, 22, a5
+||	ldndw	.d1t1	*+a19(a7), a9:a8
+	shru	.s1	a7, 20, a5
+||	dotpsu4	.m2x	b6, a9, b27
+||	dotpu4	.m1x	a27, b17, a25
+||	ldndw	.d1t1	*+a19(a5), a9:a8
+	extu	.s1	a7, 22, 22, a5
+||	ldndw	.d1t2	*+a19(a5), b17:b16
+||	dotpsu4	.m2	b7, b31, b27
+||	packl4	.l2	b17, b16, b17
+	extu	.s1	a7, 12, 22, a27
+||	ldndw	.d1t1	*+a19(a5), a9:a8
+||	dotpu4	.m2x	b17, a4, b27
+	ldndw	.d1t2	*+a19(a27), b9:b8
+||	shl	.s1	a6, 8, a27
+||	dotpu4	.m2x	b17, a25, b25
+	lddw	.d2t1	*+b21[1], a7:a6
+||	lddw	.d1t2	*a21++[4], b9:b8
+||	pack2	.l2x	b27, a7, b29
+||	shru	.s1	a5, 20, a29
+||	packh4	.l1	a9, a8, a7
+	pack2	.l2x	b27, a25, b3
+||	ldndw	.d1t2	*+a19(a29), b17:b16
+||	packh4	.l1	a9, a8, a29
+||	shl	.s1	a4, 8, a25
+	packl4	.l2	b17, b16, b17
+||	dotpsu4	.m2x	b8, a7, b6
+	lddw	.d2t2	*b21++[4], b7:b6
+||	lddw	.d1t1	*+a21[1], a5:a4
+||	packh4	.l1	a9, a8, a9
+||	add2	.l2	b3, b19, b23
+||	extu	.s1	a5, 22, 22, a7
+||	dotpsu4	.m2x	b9, a29, b7
+	packh4	.l2	b9, b8, b31
+||	dotpu4	.m1x	a6, b17, a7
+||	add2	.s2	b29, b19, b29
+||	extu	.s1	a5, 12, 22, a5
+||	ldndw	.d1t1	*+a19(a7), a9:a8
+	shru	.s1	a7, 20, a5
+||	dotpsu4	.m2x	b6, a9, b27
+||	dotpu4	.m1x	a27, b17, a25
+||	ldndw	.d1t1	*+a19(a5), a9:a8
+	extu	.s1	a7, 22, 22, a5
+||	ldndw	.d1t2	*+a19(a5), b17:b16
+||	dotpsu4	.m2	b7, b31, b27
+||	packl4	.l2	b17, b16, b17
+||	pack2	.s2	b6, b27, b27
+	extu	.s1	a7, 12, 22, a27
+||	ldndw	.d1t1	*+a19(a5), a9:a8
+||	shr2	.s2	b29, 6, b25
+||	dotpu4	.m2x	b17, a4, b27
+||	pack2	.l2	b7, b25, b27
+||	add2	.d2	b27, b19, b29
+	ldndw	.d1t2	*+a19(a27), b9:b8
+||	shl	.s1	a6, 8, a27
+||	shr2	.s2	b23, 6, b23
+||	dotpu4	.m2x	b17, a25, b25
+||	add2	.l2	b27, b19, b17
+	lddw	.d2t1	*+b21[1], a7:a6
+||	lddw	.d1t2	*a21++[4], b9:b8
+||	pack2	.l2x	b27, a7, b29
+||	shru	.s1	a5, 20, a29
+||	packh4	.l1	a9, a8, a7
+||	shr2	.s2	b29, 6, b31
+	pack2	.l2x	b27, a25, b3
+||	ldndw	.d1t2	*+a19(a29), b17:b16
+||	packh4	.l1	a9, a8, a29
+||	shl	.s1	a4, 8, a25
+||	shr2	.s2	b17, 6, b1
+	packl4	.l2	b17, b16, b17
+||	dotpsu4	.m2x	b8, a7, b6
+||	spacku4	.s2	b23, b25, b4
+	lddw	.d2t2	*b21++[4], b7:b6
+||	lddw	.d1t1	*+a21[1], a5:a4
+||	packh4	.l1	a9, a8, a9
+||	add2	.l2	b3, b19, b23
+||	extu	.s1	a5, 22, 22, a7
+||	dotpsu4	.m2x	b9, a29, b7
+||	spacku4	.s2	b1, b31, b5
+	packh4	.l2	b9, b8, b31
+||	dotpu4	.m1x	a6, b17, a7
+||	add2	.s2	b29, b19, b29
+||	extu	.s1	a5, 12, 22, a5
+||	ldndw	.d1t1	*+a19(a7), a9:a8
+	shru	.s1	a7, 20, a5
+||	dotpsu4	.m2x	b6, a9, b27
+||	dotpu4	.m1x	a27, b17, a25
+||	ldndw	.d1t1	*+a19(a5), a9:a8
+	extu	.s1	a7, 22, 22, a5
+||	ldndw	.d1t2	*+a19(a5), b17:b16
+||	dotpsu4	.m2	b7, b31, b27
+||	packl4	.l2	b17, b16, b17
+||	pack2	.s2	b6, b27, b27
+	extu	.s1	a7, 12, 22, a27
+||	ldndw	.d1t1	*+a19(a5), a9:a8
+||	shr2	.s2	b29, 6, b25
+||	dotpu4	.m2x	b17, a4, b27
+||	pack2	.l2	b7, b25, b27
+||	add2	.d2	b27, b19, b29
 .Lloop_k_hup:
-	dotpu4	.m2x	b25, a5, b5
-||	add2	.s1x	a19, b7, a5
-||	extu	.s2	b9, 22, 22, b9
-||	ldndw	.d2t1	*+b21(b6), a7:a6
-||	packh4	.l1	a9, a8, a9
-	lddw	.d1t2	*a21++[4], b5:b4
-||	shru	.s2	b7, 20, b23
-||	dotpsu4	.m2	b5, b23, b4
-||	shr2	.s1	a5, 6, a9
-||	dotpsu4	.m1	a4, a9, a27
-||	pack2	.l1	a6, a27, a6
-	ldndw	.d2t1	*+b21(b23), a7:a6
-||	add2	.l1	a6, a19, a9
-||	spacku4	.s1	a25, a9, a6
-	lddw	.d1t2	*+a21[3], b9:b8
-||	extu	.s2	b7, 12, 22, b25
-||	packh4	.l2	b17, b16, b17
-||	shr2	.s1	a9, 6, a9
-||	stdw	.d2t1	a7:a6, *b19++[1]
-	extu	.s2	b7, 22, 22, b7
-||	ldndw	.d2t2	*+b21(b25), b17:b16
-||	dotpsu4	.m2	b4, b17, b27
-||	packl4	.l1	a7, a6, a25
+	ldndw	.d1t2	*+a19(a27), b9:b8
+||	shl	.s1	a6, 8, a27
+||	shr2	.s2	b23, 6, b23
+||	dotpu4	.m2x	b17, a25, b25
+||	add2	.l2	b27, b19, b17
+	lddw	.d2t1	*+b21[1], a7:a6
+||	lddw	.d1t2	*a21++[4], b9:b8
+||	pack2	.l2x	b27, a7, b29
+||	shru	.s1	a5, 20, a29
+||	packh4	.l1	a9, a8, a7
+||	shr2	.s2	b29, 6, b31
+	pack2	.l2x	b27, a25, b3
+||	ldndw	.d1t2	*+a19(a29), b17:b16
+||	packh4	.l1	a9, a8, a29
+||	shl	.s1	a4, 8, a25
+||	shr2	.s2	b17, 6, b1
+	packl4	.l2	b17, b16, b17
+||	dotpsu4	.m2x	b8, a7, b6
+||	spacku4	.s2	b23, b25, b4
+||	stdw	.d1t2	b5:b4, *a23++[1]
 ||	bdec	.s1	.Lloop_k_hup, a17
-	pack2	.l2	b4, b5, b17
-||	ldndw	.d2t1	*+b21(b9), a9:a8
-||	packh4	.l1	a7, a6, a7
-||	shl	.s2	b8, 8, b9
-||	dotpu4	.m1x	a25, b8, a23
-||	pack2	.s1	a27, a23, a23
-	lddw	.d1t2	*+a21[1], b7:b6
-||	dotpsu4	.m1	a5, a7, a6
-||	add2	.l1	a23, a19, a5
-	lddw	.d1t1	*+a21[2], a5:a4
-||	packl4	.l1	a7, a6, a5
-||	shl	.s2	b6, 8, b25
-||	dotpu4	.m1x	a25, b9, a27
-||	shr2	.s1	a5, 6, a7
-	ldndw	.d2t2	*+b21(b7), b17:b16
-||	add2	.l1x	a19, b17, a9
-||	pack2	.l2	b27, b23, b7
-||	shru	.s2	b9, 20, b23
-||	spacku4	.s1	a9, a7, a7
-	packh4	.l2	b17, b16, b23
-||	dotpu4	.m2x	b6, a5, b23
-||	shr2	.s1	a9, 6, a25
-||	extu	.s2	b9, 12, 22, b6
-||	ldndw	.d2t1	*+b21(b23), a7:a6
+	lddw	.d2t2	*b21++[4], b7:b6
+||	lddw	.d1t1	*+a21[1], a5:a4
+||	packh4	.l1	a9, a8, a9
+||	add2	.l2	b3, b19, b23
+||	extu	.s1	a5, 22, 22, a7
+||	dotpsu4	.m2x	b9, a29, b7
+||	spacku4	.s2	b1, b31, b5
+	packh4	.l2	b9, b8, b31
+||	dotpu4	.m1x	a6, b17, a7
+||	add2	.s2	b29, b19, b29
+||	extu	.s1	a5, 12, 22, a5
+||	ldndw	.d1t1	*+a19(a7), a9:a8
+	shru	.s1	a7, 20, a5
+||	dotpsu4	.m2x	b6, a9, b27
+||	dotpu4	.m1x	a27, b17, a25
+||	ldndw	.d1t1	*+a19(a5), a9:a8
+	extu	.s1	a7, 22, 22, a5
+||	ldndw	.d1t2	*+a19(a5), b17:b16
+||	dotpsu4	.m2	b7, b31, b27
+||	packl4	.l2	b17, b16, b17
+||	pack2	.s2	b6, b27, b27
+	extu	.s1	a7, 12, 22, a27
+||	ldndw	.d1t1	*+a19(a5), a9:a8
+||	shr2	.s2	b29, 6, b25
+||	dotpu4	.m2x	b17, a4, b27
+||	pack2	.l2	b7, b25, b27
+||	add2	.d2	b27, b19, b29
 ; epilog
-	dotpu4	.m2x	b25, a5, b5
-||	add2	.s1x	a19, b7, a5
-||	extu	.s2	b9, 22, 22, b9
-||	ldndw	.d2t1	*+b21(b6), a7:a6
-||	packh4	.l1	a9, a8, a9
-	lddw	.d1t2	*a21++[4], b5:b4
-||	shru	.s2	b7, 20, b23
-||	dotpsu4	.m2	b5, b23, b4
-||	shr2	.s1	a5, 6, a9
-||	dotpsu4	.m1	a4, a9, a27
-||	pack2	.l1	a6, a27, a6
-	ldndw	.d2t1	*+b21(b23), a7:a6
-||	add2	.l1	a6, a19, a9
-||	spacku4	.s1	a25, a9, a6
-	extu	.s2	b7, 12, 22, b25
-||	packh4	.l2	b17, b16, b17
-||	shr2	.s1	a9, 6, a9
-||	stdw	.d2t1	a7:a6, *b19++[1]
-	extu	.s2	b7, 22, 22, b7
-||	ldndw	.d2t2	*+b21(b25), b17:b16
-||	dotpsu4	.m2	b4, b17, b27
-||	packl4	.l1	a7, a6, a25
-	pack2	.l2	b4, b5, b17
-||	ldndw	.d2t1	*+b21(b9), a9:a8
-||	packh4	.l1	a7, a6, a7
-||	shl	.s2	b8, 8, b9
-||	dotpu4	.m1x	a25, b8, a23
-||	pack2	.s1	a27, a23, a23
-	dotpsu4	.m1	a5, a7, a6
-||	add2	.l1	a23, a19, a5
-	packl4	.l1	a7, a6, a5
-||	shl	.s2	b6, 8, b25
-||	dotpu4	.m1x	a25, b9, a27
-||	shr2	.s1	a5, 6, a7
-	ldndw	.d2t2	*+b21(b7), b17:b16
-||	add2	.l1x	a19, b17, a9
-||	pack2	.l2	b27, b23, b7
-||	spacku4	.s1	a9, a7, a7
-	packh4	.l2	b17, b16, b23
-||	dotpu4	.m2x	b6, a5, b23
-||	shr2	.s1	a9, 6, a25
-	dotpu4	.m2x	b25, a5, b5
-||	add2	.s1x	a19, b7, a5
-||	packh4	.l1	a9, a8, a9
-	dotpsu4	.m2	b5, b23, b4
-||	shr2	.s1	a5, 6, a9
-||	dotpsu4	.m1	a4, a9, a27
-||	pack2	.l1	a6, a27, a6
-	add2	.l1	a6, a19, a9
-||	spacku4	.s1	a25, a9, a6
-	packh4	.l2	b17, b16, b17
-||	shr2	.s1	a9, 6, a9
-||	stdw	.d2t1	a7:a6, *b19++[1]
-	dotpsu4	.m2	b4, b17, b27
-	pack2	.l2	b4, b5, b17
-||	pack2	.s1	a27, a23, a23
-	add2	.l1	a23, a19, a5
-	shr2	.s1	a5, 6, a7
-	add2	.l1x	a19, b17, a9
-||	pack2	.l2	b27, b23, b7
-||	spacku4	.s1	a9, a7, a7
-	shr2	.s1	a9, 6, a25
-	add2	.s1x	a19, b7, a5
-	shr2	.s1	a5, 6, a9
-	spacku4	.s1	a25, a9, a6
-	stdw	.d2t1	a7:a6, *b19++[1]
+	ldndw	.d1t2	*+a19(a27), b9:b8
+||	shl	.s1	a6, 8, a27
+||	shr2	.s2	b23, 6, b23
+||	dotpu4	.m2x	b17, a25, b25
+||	add2	.l2	b27, b19, b17
+	lddw	.d1t2	*a21++[4], b9:b8
+||	pack2	.l2x	b27, a7, b29
+||	shru	.s1	a5, 20, a29
+||	packh4	.l1	a9, a8, a7
+||	shr2	.s2	b29, 6, b31
+	pack2	.l2x	b27, a25, b3
+||	ldndw	.d1t2	*+a19(a29), b17:b16
+||	packh4	.l1	a9, a8, a29
+||	shl	.s1	a4, 8, a25
+||	shr2	.s2	b17, 6, b1
+	packl4	.l2	b17, b16, b17
+||	dotpsu4	.m2x	b8, a7, b6
+||	spacku4	.s2	b23, b25, b4
+||	stdw	.d1t2	b5:b4, *a23++[1]
+	packh4	.l1	a9, a8, a9
+||	add2	.l2	b3, b19, b23
+||	extu	.s1	a5, 22, 22, a7
+||	dotpsu4	.m2x	b9, a29, b7
+||	spacku4	.s2	b1, b31, b5
+	packh4	.l2	b9, b8, b31
+||	dotpu4	.m1x	a6, b17, a7
+||	add2	.s2	b29, b19, b29
+||	extu	.s1	a5, 12, 22, a5
+||	ldndw	.d1t1	*+a19(a7), a9:a8
+	dotpsu4	.m2x	b6, a9, b27
+||	dotpu4	.m1x	a27, b17, a25
+||	ldndw	.d1t1	*+a19(a5), a9:a8
+	dotpsu4	.m2	b7, b31, b27
+||	packl4	.l2	b17, b16, b17
+||	pack2	.s2	b6, b27, b27
+	shr2	.s2	b29, 6, b25
+||	dotpu4	.m2x	b17, a4, b27
+||	pack2	.l2	b7, b25, b27
+||	add2	.d2	b27, b19, b29
+	shr2	.s2	b23, 6, b23
+||	dotpu4	.m2x	b17, a25, b25
+||	add2	.l2	b27, b19, b17
+	pack2	.l2x	b27, a7, b29
+||	packh4	.l1	a9, a8, a7
+||	shr2	.s2	b29, 6, b31
+	pack2	.l2x	b27, a25, b3
+||	packh4	.l1	a9, a8, a29
+||	shr2	.s2	b17, 6, b1
+	dotpsu4	.m2x	b8, a7, b6
+||	spacku4	.s2	b23, b25, b4
+||	stdw	.d1t2	b5:b4, *a23++[1]
+	add2	.l2	b3, b19, b23
+||	dotpsu4	.m2x	b9, a29, b7
+||	spacku4	.s2	b1, b31, b5
+	add2	.s2	b29, b19, b29
+	nop	1
+	pack2	.s2	b6, b27, b27
+	shr2	.s2	b29, 6, b25
+||	pack2	.l2	b7, b25, b27
+||	add2	.d2	b27, b19, b29
+	shr2	.s2	b23, 6, b23
+||	add2	.l2	b27, b19, b17
+	shr2	.s2	b29, 6, b31
+	shr2	.s2	b17, 6, b1
+	spacku4	.s2	b23, b25, b4
+||	stdw	.d1t2	b5:b4, *a23++[1]
+	spacku4	.s2	b1, b31, b5
+	nop	7
+	stdw	.d1t2	b5:b4, *a23++[1]
 .Ldone_k_hup:
 	ldw	.d2t2	*+b15[2], b2
 	nop	4
+	ldw	.d2t2	*+b15[3], b3
 	ldw	.d2t2	*+b15[1], b2
-	nop	1
+	nop	3
 	b	.s2	b3
 	nop	2
 	mvc	.s2	b2, csr
-	addk	.s2	8, b15
+	addk	.s2	16, b15
 	nop	1
-.Lflat_k_hup:		; n < 4
+.Lflat_k_hup:		; n < 5
 	add	.l1x	-2, b2, a17
 .Lfl_k_hup:
-	nop	3
-	lddw	.d1t2	*+a21[3], b9:b8
+	nop	1
+	lddw	.d2t1	*+b21[1], a7:a6
 	nop	2
-	lddw	.d1t2	*+a21[1], b7:b6
-	lddw	.d1t1	*+a21[2], a5:a4
-	shru	.s2	b9, 20, b23
-	extu	.s2	b9, 12, 22, b6
-||	ldndw	.d2t1	*+b21(b23), a7:a6
-	extu	.s2	b9, 22, 22, b9
-||	ldndw	.d2t1	*+b21(b6), a7:a6
-	lddw	.d1t2	*a21++[4], b5:b4
-||	shru	.s2	b7, 20, b23
-	ldndw	.d2t1	*+b21(b23), a7:a6
-	extu	.s2	b7, 12, 22, b25
-	extu	.s2	b7, 22, 22, b7
-||	ldndw	.d2t2	*+b21(b25), b17:b16
-||	packl4	.l1	a7, a6, a25
-	ldndw	.d2t1	*+b21(b9), a9:a8
-||	packh4	.l1	a7, a6, a7
-||	shl	.s2	b8, 8, b9
-||	dotpu4	.m1x	a25, b8, a23
-	dotpsu4	.m1	a5, a7, a6
-	packl4	.l1	a7, a6, a5
-||	shl	.s2	b6, 8, b25
-||	dotpu4	.m1x	a25, b9, a27
-	ldndw	.d2t2	*+b21(b7), b17:b16
-	packh4	.l2	b17, b16, b23
-||	dotpu4	.m2x	b6, a5, b23
-	dotpu4	.m2x	b25, a5, b5
-||	packh4	.l1	a9, a8, a9
-	dotpsu4	.m2	b5, b23, b4
-||	dotpsu4	.m1	a4, a9, a27
-||	pack2	.l1	a6, a27, a6
-	add2	.l1	a6, a19, a9
-	packh4	.l2	b17, b16, b17
-||	shr2	.s1	a9, 6, a9
-	dotpsu4	.m2	b4, b17, b27
-	pack2	.l2	b4, b5, b17
-||	pack2	.s1	a27, a23, a23
-	add2	.l1	a23, a19, a5
-	shr2	.s1	a5, 6, a7
-	add2	.l1x	a19, b17, a9
-||	pack2	.l2	b27, b23, b7
-||	spacku4	.s1	a9, a7, a7
-	shr2	.s1	a9, 6, a25
-	add2	.s1x	a19, b7, a5
-	shr2	.s1	a5, 6, a9
-	spacku4	.s1	a25, a9, a6
-	stdw	.d2t1	a7:a6, *b19++[1]
-||	bdec	.s1	.Lfl_k_hup, a17
-	nop	5
+	lddw	.d2t2	*b21++[4], b7:b6
+||	lddw	.d1t1	*+a21[1], a5:a4
+	nop	1
+	shru	.s1	a7, 20, a5
+	extu	.s1	a7, 22, 22, a5
+||	ldndw	.d1t2	*+a19(a5), b17:b16
+	extu	.s1	a7, 12, 22, a27
+||	ldndw	.d1t1	*+a19(a5), a9:a8
+	ldndw	.d1t2	*+a19(a27), b9:b8
+||	shl	.s1	a6, 8, a27
+	lddw	.d1t2	*a21++[4], b9:b8
+||	shru	.s1	a5, 20, a29
+	ldndw	.d1t2	*+a19(a29), b17:b16
+||	shl	.s1	a4, 8, a25
+	packl4	.l2	b17, b16, b17
+	packh4	.l1	a9, a8, a9
+||	extu	.s1	a5, 22, 22, a7
+	packh4	.l2	b9, b8, b31
+||	dotpu4	.m1x	a6, b17, a7
+||	extu	.s1	a5, 12, 22, a5
+||	ldndw	.d1t1	*+a19(a7), a9:a8
+	dotpsu4	.m2x	b6, a9, b27
+||	dotpu4	.m1x	a27, b17, a25
+||	ldndw	.d1t1	*+a19(a5), a9:a8
+	dotpsu4	.m2	b7, b31, b27
+||	packl4	.l2	b17, b16, b17
+	dotpu4	.m2x	b17, a4, b27
+	dotpu4	.m2x	b17, a25, b25
+	pack2	.l2x	b27, a7, b29
+||	packh4	.l1	a9, a8, a7
+	pack2	.l2x	b27, a25, b3
+||	packh4	.l1	a9, a8, a29
+	dotpsu4	.m2x	b8, a7, b6
+	add2	.l2	b3, b19, b23
+||	dotpsu4	.m2x	b9, a29, b7
+	add2	.s2	b29, b19, b29
+	nop	1
+	pack2	.s2	b6, b27, b27
+	shr2	.s2	b29, 6, b25
+||	pack2	.l2	b7, b25, b27
+||	add2	.d2	b27, b19, b29
+	shr2	.s2	b23, 6, b23
+||	add2	.l2	b27, b19, b17
+	shr2	.s2	b29, 6, b31
+	shr2	.s2	b17, 6, b1
+	spacku4	.s2	b23, b25, b4
+	spacku4	.s2	b1, b31, b5
+	nop	2
+	bdec	.s1	.Lfl_k_hup, a17
+	nop	4
+	stdw	.d1t2	b5:b4, *a23++[1]
 	b	.s2	.Ldone_k_hup
 	nop	5
 

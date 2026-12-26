@@ -97,8 +97,10 @@ def gx(order):
 
 def hup():
     """row_do. The rounding and the shift are done on packed halfwords: |weights| sum to 80 at most, so 16 bits do."""
-    E('kernel k_hup\nin s r32\nptr t d\n'
-      'lddw *t++(32), w0\nlddw *t(8), c0\nlddw *t(16), w1\nlddw *t(24), c1')
+    # Split the two 16-byte entries between address units. Six unaligned
+    # reads leave just three cycles for four table loads and one store.
+    E('kernel k_hup\nin s r32\nptr t u d\n'
+      'lddw *t++(32), w0\nlddw *t(8), c0\nlddw *u++(32), w1\nlddw *u(8), c1')
     for i in '01':
         E(f'extu c{i}.h, 22, 22, oa{i}\nextu c{i}.h, 12, 22, ob{i}\nshru c{i}.h, 20, oc{i}')
         for v in 'abc':

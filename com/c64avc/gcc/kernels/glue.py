@@ -79,23 +79,23 @@ ISF2L = '''    return ((t->ky ^ F2L_KY) | (t->yo ^ F2L_YO) | t->ey | t->fy | (t-
 }
 '''
 # the case of every picture in the car (full to limited range, out of L2, whole blocks) without rows_do()'s preparations
-FASTFL = '''    if ((layout & ~7u) == YUVPACK_SRC_L2 && w && w <= YUVPACK_MAX_W &&
+FASTFL = '''    if ((layout & ~7u) == YUVPACK_SRC_L2 && w && w <= 1280u &&
         !((w | dst_strd | (uint32_t)dst) & 7u) && !(rows & 1u) && is_f2l(t)) {
         typedef void (*k_fn)(uint32_t *k, int32_t n);
         static const k_fn kf[8] = { k_fl_0, k_fl_1, k_fl_2, k_fl_3, k_fl_0s, k_fl_1s, k_fl_2s, k_fl_3s };
         const k_fn f = kf[layout & 7u];
-        uint32_t k[15], r, x, n8 = w >> 3;
+        uint32_t k[15], r, n8 = w >> 3;
         k[0] = F2L_YM; k[1] = F2L_YC; k[2] = F2L_YK; k[3] = F2L_CM; k[4] = F2L_CC; k[5] = F2L_CK;
         k[11] = sum[0]; k[12] = sum[1]; k[13] = sum[2]; k[14] = sum[3];     /* the kernel keeps them there */
         for (r = 0; r < rows; r += 2u) {
-            for (x = 0; x < n8; x += CHUNK) {
-                k[6] = (uint32_t)(y + 8u * x);
-                k[7] = k[6] + y_strd;
-                k[8] = (uint32_t)(uv + 8u * x);
-                k[9] = (uint32_t)(dst + 16u * x);
-                k[10] = k[9] + dst_strd;
-                f(k, (int32_t)(n8 - x < CHUNK ? n8 - x : CHUNK));
-            }
+            /* k_fl_* takes 9 cycles per eight columns. At 1280, 160 iterations
+             * plus setup fit the interrupt budget. Wider inputs use rows_do. */
+            k[6] = (uint32_t)y;
+            k[7] = k[6] + y_strd;
+            k[8] = (uint32_t)uv;
+            k[9] = (uint32_t)dst;
+            k[10] = k[9] + dst_strd;
+            f(k, (int32_t)n8);
             y += 2u * y_strd;
             uv += uv_strd;
             dst += 2u * dst_strd;
@@ -105,7 +105,7 @@ FASTFL = '''    if ((layout & ~7u) == YUVPACK_SRC_L2 && w && w <= YUVPACK_MAX_W 
     }
 '''
 HUP = '''{
-    uint32_t k[] = { (uint32_t)s, 0x00200020u, (uint32_t)t, (uint32_t)d };
+    uint32_t k[] = { (uint32_t)s, 0x00200020u, (uint32_t)t, (uint32_t)(t + 4), (uint32_t)d };
     extern void k_hup(uint32_t *k, int32_t n);
     k_hup(k, (int32_t)(PAIRS / 2u));
 }

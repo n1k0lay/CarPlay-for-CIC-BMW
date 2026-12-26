@@ -197,7 +197,8 @@ struct Search {
         for (int o = 0; o < N; o++) edge(o, o, 0);
         for (auto &u : uses) {
             int d = k.e[(size_t)u.e].def[u.h], lat = k.op[(size_t)d].i.lat; bool ld = k.op[(size_t)d].mem;
-            const Op &p = k.op[(size_t)u.op]; int x = !p.mem && eside[(size_t)u.e] != oside[(size_t)u.op] && !ld;
+            /* k_hup also needs a gap before using a freshly loaded value on the cross path. */
+            const Op &p = k.op[(size_t)u.op]; int x = !p.mem && eside[(size_t)u.e] != oside[(size_t)u.op] && (!ld || k.name == "k_hup");
             if (u.old) { if (u.op == d) { if (lat + x > ii) return false; continue; } edge(u.op, d, 1 - lat); edge(d, u.op, lat + x - ii); }
             else { edge(d, u.op, lat + x); edge(u.op, d, 1 - lat - ii); }
         }
