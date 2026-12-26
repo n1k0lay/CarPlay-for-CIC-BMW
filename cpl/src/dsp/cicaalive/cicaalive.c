@@ -35,7 +35,7 @@ typedef int (*cmd_cb)(void *ch, unsigned size, const unsigned char *data, void *
 typedef int (*buf_cb)(void *ch, unsigned x, void *user);
 typedef struct { int fd; unsigned char *ptr; int id; } dsp_mem;
 int dspipc_create(const char *path, void **h);
-int dspipc_destroy(void **h);
+int dspipc_destroy(void *h);  /* libdspipc takes the handle itself, as in dra300_pcm.c */
 int dspipc_alloc(void *h, unsigned size, dsp_mem *m);
 int dspipc_free(void *h, dsp_mem *m);
 int dspipc_opencommandchannel_prio(void *h, int chan, cmd_cb cb, void *user, void **ch, int prio);
@@ -1059,7 +1059,8 @@ static int cmd_u32(const char *name, unsigned id, uint32_t v) { return send_cmd(
 static int dsp_open(void)
 {
     int rc; unsigned char lvl[4] = {100, DBG_OPT, 0, 0};   /* level 100 until the DSP clock starts */
-    rc = dspipc_create("/dev/dspipc/dm642.0/", &d.h); lg("dspipc_create rc=%d h=%p", rc, d.h); if (rc) return -1;
+    rc = dspipc_create("/dev/dspipc/dm642.0/", &d.h); lg("dspipc_create rc=%d h=%p", rc, d.h);
+    if (rc) { d.h = 0; return -1; }   /* create may leave a non-handle in the output */
     rc = dspipc_alloc(d.h, 0x840c, &d.mem); lg("dspipc_alloc rc=%d ptr=%p id=%d", rc, (void *)d.mem.ptr, d.mem.id); if (rc) return -1;
     d.have_mem = 1; memset(d.mem.ptr, 0xff, 0x840c);
     rc = dspipc_opencommandchannel_prio(d.h, 0x15, on_cmd, &d, &d.dbg, g_rtprio ? g_rtprio : 10); lg("open dbg 0x15 rc=%d", rc);
@@ -1095,7 +1096,7 @@ static void dsp_close(void)
     if (d.cmd) dspipc_closechannel(d.cmd);
     if (d.dbg) dspipc_closechannel(d.dbg);
     if (d.have_mem) dspipc_free(d.h, &d.mem);
-    if (d.h) dspipc_destroy(&d.h);
+    if (d.h) dspipc_destroy(d.h);
     d.h = d.dbg = d.cmd = d.strm = 0; d.have_mem = 0;
     lg("DSP closed");
 }
