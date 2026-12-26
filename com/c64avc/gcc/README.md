@@ -1,5 +1,44 @@
 # The H.264 blob, built with GCC
 
+## CIC performance branch
+
+The changes below have only been tested on a computer. Car results elsewhere in this file refer to earlier upstream builds.
+
+For DSP image `2363004`, compared with `c798339` (upstream `ad93cc3` plus the fork's changes), the C64x simulator
+estimated **3.27% fewer decode cycles** over 18 synthetic CABAC clips of 18 frames each. All 324 decoded pictures
+matched FFmpeg 9.1 byte for byte in both builds. An additional Baseline/CAVLC clip failed in both and is excluded.
+The largest reduction was 15.38% on a still image. The all-intra clip cost 0.44% more.
+
+Mean cycles per picture including estimated cache stalls, using four tests per mode (motion, zoom, noise and a
+moving overlay on a fixed background). Conversion was measured separately with `conv` in the default full-to-limited
+colour mode. The other six decode tests exercise cropping, multiple slices, multiple references, fades, stills and intra frames.
+
+| Size | Decode before | Decode after | Conversion before | Conversion after |
+|---|---:|---:|---:|---:|
+| 1280×480 | 5,105,333 | 4,902,651 | 525,480 | 496,050 |
+| 800×320 | 2,483,311 | 2,413,719 | 1,608,960 | 1,508,080 |
+| 720×240 | 1,693,914 | 1,646,144 | 1,193,820 | 1,117,845 |
+
+The deblocker skips runs where the reference, motion vectors and residual flags imply zero filter strength.
+The horizontal scaler reads the coefficient table with two pointers and avoids a cross-path stall. Full-to-limited
+conversion processes up to 1280 columns in one call. Wider inputs use the existing general path.
+The instruction layout was tuned with traces from the first five frames of 800×320 motion and overlay, 720×240
+zoom and one intra frame. These synthetic workloads overlap the tuning set. The simulator omits memory bank
+conflicts and treats QDMA copies as instantaneous. Frame rate and end-to-end latency still need a car test.
+
+Use [Running it](#running-it) to prepare the two blobs in separate directories, with the same image and compiler.
+Run the following from `com/c64avc/gcc` using this branch's simulator and FFmpeg with libx264.
+`BEFORE` and `AFTER` point to the two prepared `sim` directories. Use the `all with them` totals from `decode -c`.
+
+```bash
+c++ -std=c++17 -O2 sim/decode.cpp sim/c64sim.cpp -o "$OUT/decode"
+c++ -std=c++17 -O2 sim/conv.cpp sim/c64sim.cpp -o "$OUT/conv"
+sim/bench.sh "$OUT/decode" "$BEFORE" "$AFTER"
+"$OUT/conv" "$BEFORE" "$AFTER"
+```
+
+## Upstream measurements
+
 This is the build the stick uses (`tools/build.sh`). It began as a feasibility study, and the comparisons with TI's compiler below are from
 that time; the scripts for TI's compiler are gone since (last in commit 43023bf). **It has run in one car, for some drives, with one of
 the five DSP images** ([below](#in-the-car)).
@@ -36,7 +75,7 @@ changes that C and not the loop. No TI compiler output is used.
 | repack (`rp_*`), 16 pixels | 6 | 6 |
 | full to limited range (`fl_*`), 16 pixels | 10 | 9 |
 | BT.709 matrix (`gx_*`), 16 pixels | 15 | 15 or 16 |
-| `hup` | 10 | 10 |
+| `hup` | 10 | 9 |
 | `hscale` luma, chroma | 3, 4 | 3, 3 |
 | weighted prediction | 6 (a pixel), 7 (a CbCr pair) | 7 (16 bytes), 4 (8 or 4 bytes) |
 | start code scan (`k_scan`), 8 bytes | - | 2 |

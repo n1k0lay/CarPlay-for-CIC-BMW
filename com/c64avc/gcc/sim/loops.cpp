@@ -30,7 +30,7 @@ int main(int argc, char **argv)
     char w_[160]; long at = 0; auto part = [&](const char *p) { printf("%-10s %5ld cases, %ld different so far\n", p, n - at, bad); at = n; };
     /* every byte order and colour conversion, whole and broken widths, both entry points */
     for (u32 layout = 0; layout < 8; layout++) for (u32 full = 0; full < 2; full++) for (u32 m709 = 0; m709 < 2; m709++) for (u32 lim = 0; lim < 2; lim++) {
-        u32 ws[] = {2 + 2 * rnd(20), 8, 8 * (1 + rnd(9)), 176, 800, 1280, 8 * (100 + rnd(12)) + 2 * rnd(4)};
+        u32 ws[] = {2 + 2 * rnd(20), 8, 8 * (1 + rnd(9)), 176, 800, 1280, 1288, 2048, 8 * (100 + rnd(12)) + 2 * rnd(4)};
         for (u32 w : ws) { u32 sum = rnd(3) != 0, a = rnd(8), b = rnd(8), rows = 2 + 2 * rnd(2), l2 = rnd(3) ? 8 : 0, ds = (w * 2 + 15) & ~7u; fill(SRC, 0x3000); snprintf(w_, sizeof w_, "yuvpack layout %u full %u 709 %u lim %u w %u sum %u", layout, full, m709, lim, w, sum);
             both(w_, [&](Sim &m) { u32 t = m.call(sym("yuvpack_xform"), {full, m709, lim, SUM + 32}); std::vector<u32> v = {SRC + a, SRC + 0x2000 + b, 0x800, 0x800, w, rows, DST + 64, ds, t, layout | l2}; if (sum) v.push_back(SUM); m.call(sym(sum ? "yuvpack_rows_sum" : "yuvpack_rows"), v); return 0u; }); } }
     part("yuvpack");
