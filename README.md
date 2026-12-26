@@ -6,9 +6,9 @@
 
 ## Русская сборка CarPlay
 
-Форк [gozmanyoni](https://github.com/gozmanyoni/bmw-cic-androidauto-carplay) на базе `114bb06`. Меню плагина следует языку CIC. Поддерживаются обычная и ZIP-база текстов. Добавлен перевод экранов телефона, сопряжения и тёмной темы. Заголовки и кнопки передаются в CIC через UTF-16. Язык интерфейса iPhone задаётся на телефоне.
+Форк [gozmanyoni](https://github.com/gozmanyoni/bmw-cic-androidauto-carplay) на базе `ad93cc3`. Меню плагина следует языку CIC. Поддерживаются обычная и ZIP-база текстов. Добавлен перевод экранов телефона, сопряжения и тёмной темы. Заголовки и кнопки передаются в CIC через UTF-16. Язык интерфейса iPhone задаётся на телефоне.
 
-В [сборке с GCC 13](cpl/README.md#ubis) исправлено выравнивание сегментов CPPlugin.so для загрузчика QNX 6.3.2. Меню проверено в IDEmu на профиле F13-US. Подключение iPhone, звук, видео и работа в автомобиле не проверены.
+В [сборке с GCC 13](cpl/README.md#building-the-stick) исправлено выравнивание сегментов CPPlugin.so для загрузчика QNX 6.3.2. Меню проверено в IDEmu на профиле F13-US. Подключение iPhone, звук, видео и работа в автомобиле не проверены.
 
 ## Upstream project
 
@@ -185,7 +185,7 @@ they hold private data.
 | [`com/c64avc/`](com/c64avc/README.md) | H.264 decoder for the CIC's DM642 video chip |
 | [`com/instmenu/`](com/instmenu/README.md) | Install menu for one stick with both plugins |
 | `com/wireless/realtek/` | Realtek's RTL8821CU Wi-Fi and Bluetooth firmware |
-| [`tools/qnx630/`](cpl/README.md#building-on-macos-or-linux-docker) | The build on macOS and Linux |
+| [`tools/build.sh`](cpl/README.md#building-the-stick) | Builds CarPlay with GCC only, in Docker. Android Auto still needs its own tools: [`aa/`](aa/README.md#building) |
 
 Clone with `--recurse-submodules`, or run `git submodule update --init --recursive` after a plain clone.
 
