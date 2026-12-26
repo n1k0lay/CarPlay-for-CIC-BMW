@@ -80,10 +80,11 @@ static char g_own[300], g_log[300];
 enum { MODEL_PHONE_LIST = 621 };
 typedef struct bt_phone bt_phone;
 static unsigned put_str(char* b, unsigned n, const char* s) { while (*s) b[n++] = *s++; return n; }
+static int g_lang = CPL_LANG_RU;
 static unsigned tr_append(char* b, unsigned n, unsigned cap, const char* s) {
     const cpl_tr* r = cpl_tr_row(kCplTr, sizeof kCplTr / sizeof kCplTr[0], s);
-    assert(r);
-    return cpl_tr_put(b, n, cap, r, CPL_LANG_RU);
+    if (!r) return put_str(b, n, cpl_ui_label(s, g_lang));
+    return cpl_tr_put(b, n, cap, r, g_lang);
 }
 static void copy_str(char* b, const char* s, unsigned cap) { snprintf(b, cap, "%s", s); }
 static void clog(const char* s) { snprintf(g_log, sizeof g_log, "%s", s); }

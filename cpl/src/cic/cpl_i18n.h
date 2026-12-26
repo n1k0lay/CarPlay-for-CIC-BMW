@@ -2,8 +2,8 @@
  *
  * Where the language comes from: CPPlugin.cpp reads which one HmiMain shows its
  * own menus in, or asks the RHMI request model 431 of type mmi.language
- * (CPPlugin.xml) if it cannot. Both give the same numbers; cpl_lang_from_cic()
- * turns one into one of the CPL_LANG_* columns below.
+ * (CPPlugin.xml) if it cannot. Normalize text database IDs before cpl_lang_from_cic()
+ * turns the result into one of the CPL_LANG_* columns below.
  *
  Code and plugin.log keep using the English of cpl_messages.h; a text is
  * only swapped when it goes to the page. Two groups: the button labels and
@@ -23,8 +23,25 @@ enum {
     CPL_LANG_NL, CPL_LANG_PT, CPL_LANG_PL, CPL_LANG_RU, CPL_LANGS
 };
 
-/* Personal Russian UI build. The F13 text database reports 17 even for Russian. */
-static int cpl_lang_from_cic(int cic) { (void)cic; return CPL_LANG_RU; }
+/* B1107-501-1123S swaps Russian and Portuguese in CHmiTextDatabase.
+ * CHmiZipTextDatabase uses mmi.language IDs directly (14 ru.txt, 17 pt.txt).
+ * See wdijahah/bmw-cic-mmi@9f54cbd. */
+static inline int cpl_lang_from_textdb(int n, int zip) {
+    if (n < 1 || n > 23) return 0;
+    if (!zip && (n == 14 || n == 17)) return n == 14 ? 17 : 14;
+    return n;
+}
+
+/* mmi.language -> column. 13 is Japanese (English fallback), 14 Russian,
+ * 15 Canadian French, 16 US Spanish, 17 Portuguese and 18 Polish. */
+static int cpl_lang_from_cic(int cic) {
+    static const unsigned char kByCic[19] = {
+        CPL_LANG_EN, CPL_LANG_DE, CPL_LANG_EN, CPL_LANG_EN, CPL_LANG_ES, CPL_LANG_IT, CPL_LANG_FR, CPL_LANG_NL,
+        CPL_LANG_NL, CPL_LANG_EN, CPL_LANG_EN, CPL_LANG_EN, CPL_LANG_EN, CPL_LANG_EN, CPL_LANG_RU, CPL_LANG_FR,
+        CPL_LANG_ES, CPL_LANG_PT, CPL_LANG_PL
+    };
+    return cic >= 0 && cic < (int)sizeof kByCic ? kByCic[cic] : CPL_LANG_EN;
+}
 
 /* Group 1, in CPPlugin.so (NOR flash, so no pointers: one string) and in libcicplay.so: the three button labels
  * and the status line while there is nothing to say. A line per language (en first, then de fr it es nl pt pl),
@@ -243,6 +260,53 @@ static const struct cpl_tr *cpl_tr_row(const struct cpl_tr *rows, unsigned count
         if (!*a && !*b) return r;
     }
     return 0;
+}
+
+/* Additional page labels with only a Russian translation so far. */
+static const char *cpl_ui_label(const char *en, int lang) {
+    if (lang != CPL_LANG_RU) return en;
+    static const struct cpl_tr labels[] = {
+        {CPL_MSG_PHONE_HERE, " (в сети)"},
+        {CPL_MSG_PHONE_IS_MAIN, " (осн.)"},
+        {CPL_MSG_PHONE_IS_LAST, " (посл.)"},
+        {CPL_MSG_PHONES_NONE, "Нет сохранённых телефонов"},
+        {CPL_MSG_PHONE_CONNECT, "Подключить"},
+        {CPL_MSG_PHONE_CONNECTED, "Подключено"},
+        {CPL_MSG_PHONE_CONNECT_BUSY, "Сначала отключите телефон"},
+        {CPL_MSG_PHONE_MAIN, "Основной телефон"},
+        {CPL_MSG_PHONE_MAIN_NOT_SAVED, "Не удалось сохранить выбор"},
+        {CPL_MSG_PHONE_REMOVE, "Удалить"},
+        {CPL_MSG_PHONE_REMOVE_BUSY, "Сначала отключите телефон"},
+        {CPL_MSG_PHONE_REMOVE_ASK, "Удалить "},
+        {CPL_MSG_PHONE_KEEP, "Отмена"},
+        {CPL_MSG_ADD_STEPS, "Включите Bluetooth и Wi-Fi на iPhone. В настройках Bluetooth удалите «%s», если устройство уже есть в списке. Нажмите «Далее»."},
+        {CPL_MSG_ADD_WAIT, "Выберите «%s» в настройках Bluetooth на iPhone. Здесь появится код."},
+        {CPL_MSG_ADD_AGAIN, "Сбой сопряжения. Снова выберите «%s» в настройках Bluetooth на iPhone."},
+        {CPL_MSG_ADD_BUSY, "Отключите телефон в меню CarPlay и нажмите «Далее»."},
+        {CPL_MSG_ADD_NEXT, "Далее"},
+        {CPL_MSG_ADD_WAITING, "Ожидание iPhone…"},
+        {CPL_MSG_PAIR_WITH, "Сопряжение с "},
+        {CPL_MSG_PAIR_NONAME, "iPhone"},
+        {CPL_MSG_PAIR_CODE, "Код: "},
+        {CPL_MSG_PAIR_ASK, "Код совпадает с кодом на iPhone?"},
+        {CPL_MSG_PAIR_YES, "Подтвердить"},
+        {CPL_MSG_PAIR_NO, "Нет"},
+        {CPL_MSG_PAIR_ENDED, "Повторите сопряжение с iPhone"},
+        {CPL_MSG_DARK_ROW, "Тёмная тема: "},
+        {CPL_MSG_DARK_NEVER, "Никогда"},
+        {CPL_MSG_DARK_LIGHTS, "При включении фар"},
+        {CPL_MSG_DARK_NIGHT, "Ночью"},
+        {CPL_MSG_DARK_ALWAYS, "Всегда"},
+        {CPL_MSG_DARK_BEAM, "Фары: "},
+        {CPL_MSG_DARK_ON, "вкл."},
+        {CPL_MSG_DARK_OFF, "выкл."},
+        {CPL_MSG_DARK_DAY, "  Режим: "},
+        {CPL_MSG_DARK_IS_DAY, "день"},
+        {CPL_MSG_DARK_IS_NIGHT, "ночь"},
+        {CPL_MSG_DARK_UNKNOWN, "нет данных"},
+    };
+    const struct cpl_tr *row = cpl_tr_row(labels, sizeof labels / sizeof labels[0], en);
+    return row ? row->tr : en;
 }
 
 /* Appends row's text in lang to out (at most cap - 1 bytes in all); returns the new length. */

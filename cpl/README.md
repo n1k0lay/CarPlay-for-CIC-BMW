@@ -9,14 +9,19 @@ installer and the stick's settings. It is installed by its own USB stick and lea
 
 ## ubis
 
-Для этой версии можно использовать [ubis/qnx6-sh4-toolchain](https://github.com/ubis/qnx6-sh4-toolchain) с GCC 13.5 в Linux. Переменная `CPL_UBIS=1` включает этот режим. Для стандартного SDK оставьте её незаданной. До запуска подготовьте подмодули и образы DSP по инструкции ниже. Каталог `DSP_BUILD` должен содержать уже собранные декодеры. Выполните из корня репозитория в контейнере с компилятором следующие команды.
+Для этой версии можно использовать [ubis/qnx6-sh4-toolchain](https://github.com/ubis/qnx6-sh4-toolchain) с GCC 13.5 в Linux. Переменная `CPL_UBIS=1` включает этот режим. Для стандартного SDK оставьте её незаданной. До запуска подготовьте подмодули и образы DSP по инструкции ниже. Каталог `DSP_BUILD` должен содержать уже собранные декодеры. Задайте абсолютные пути `ICONS_DIR` и `DSP_BUILD` на хосте и выполните команду из корня репозитория. Результат останется в `cpl/out/usb/` без личных ключей и сертификатов.
 
-```sh
-export CPL_UBIS=1 DSP_BUILD=/dsp
-python3 cpl/tools/build.py --out /cpl-output
+```bash
+mkdir -p "$PWD/cpl/out"
+docker run --rm \
+  -v "$PWD:/cic-repo:ro" -w /cic-repo \
+  -v "$PWD/cpl/out:/cpl-output" \
+  -v "$ICONS_DIR:/icons:ro" -e ICONS_DIR=/icons \
+  -v "$DSP_BUILD:/dsp:ro" -e DSP_BUILD=/dsp \
+  -e CPL_UBIS=1 \
+  ghcr.io/ubis/qnx6-sh4-toolchain@sha256:84d34bde358ae10334d38c4f8dbef62e87d48dbfb03b9d2bb9088d48e932ad7a \
+  python3 cpl/tools/build.py --out /cpl-output
 ```
-
-Проверенная версия контейнера — `ghcr.io/ubis/qnx6-sh4-toolchain@sha256:84d34bde358ae10334d38c4f8dbef62e87d48dbfb03b9d2bb9088d48e932ad7a`. Личные ключи и сертификаты храните вне репозитория.
 
 ## Getting the sources
 
@@ -504,7 +509,8 @@ Connect and on Settings and its rows until the CIC has sent it once. Texts go to
 Polish letters come out right (should HmiMain lack the functions for that, as Latin-1, with the Polish letters written without their accents).
 
 The English texts are in `src/cic/cpl_messages.h`, their translations in `src/cic/cpl_i18n.h`. CPPlugin.so (NOR flash)
-holds only the button labels and the idle status "Waiting"; every other text is translated by libcicplay.so, so a status
+holds the button labels, the idle status "Waiting" and the phone, pairing and dark mode page titles. These titles
+and the additional phone buttons use Russian or fall back to English. libcicplay.so translates the other texts, so a status
 shown before libcicplay.so is loaded (for example "Corrupt Install") stays English. `plugin.log` is always English and
 records both language numbers and every request, answer and page update.
 
