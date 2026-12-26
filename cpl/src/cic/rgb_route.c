@@ -194,7 +194,7 @@ struct flip_ctx {
     unsigned fails;
     int stats;                       /* the timings only feed the per-50-flips line: none of them with logging off */
     long long last_l1_ms;            /* last l1_timer() run (throttled to <= 100 Hz) */
-    long long last_activity_us;      /* last flip or "same" report (for adaptive idle poll) */
+    long long last_activity_us;      /* last flip, "same" report or new input after idle */
     /* the stretch (l1_quad.h) */
     unsigned quad;                   /* the lines of the DSP's pictures; 0: they go to L1 as they are */
     int q_todo;                      /* Q_*: the picture below is not on the screen yet */
@@ -753,14 +753,27 @@ static void flip_run(struct flip_ctx *c)
     flip_begin(c);
     while (R.active) {
         unsigned wait_us = g_t.poll_us;
+        uint32_t ack = c->last_ack;
         if (R.flipped_any && now_us() - c->last_activity_us >= 250000LL) {
-            unsigned idle_us = wait_us * 10u;
-            if (idle_us > 10000u)
-                idle_us = 10000u;
-            wait_us = idle_us;
+            /* Resume fast polling as soon as input resumes, while the DSP is
+             * decoding. A stuck counter must not keep the thread awake. */
+            uint32_t sent = c->mb[CPR_H_SENT];
+            if (sent != s->sent) {
+                s->sent = sent;
+                c->last_activity_us = now_us();
+            } else {
+                wait_us *= 10u;
+                if (wait_us > 10000u)
+                    wait_us = 10000u;
+            }
         }
         sleep_us(wait_us);
         if (flip_poll(c) != 0)
+            break;
+        /* A second transfer can finish during the vsync wait. Take one
+         * extra poll only after progress, never spin on a late flip. */
+        if (R.active && c->last_ack != ack && c->q_todo == Q_NONE &&
+            c->mb[CPR_D_DONE_SEQ] != c->last_ack && flip_poll(c) != 0)
             break;
     }
     LOGI(TAG, "flip thread paused after %lu flips (wrong-buffer %lu, update errors %lu, flips over %u ms %lu; DSP "

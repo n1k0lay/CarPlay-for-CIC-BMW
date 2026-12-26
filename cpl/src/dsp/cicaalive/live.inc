@@ -301,12 +301,13 @@ static unsigned g_vo_noclock;            /* DSP sessions whose clock did not sta
  * When heavy scenes temporarily take longer to decode than the incoming frame interval, keeping only a
  * few pictures in flight to the DSP (video_wait: vpics) lets the excess wait in the host ring where it
  * can be dropped cleanly:
- *  - when the oldest waiting picture exceeds CU_AGE_US, request a key frame (want_idr 2: catch-up; at most once
- *    per CU_ASK_US) while continuing to feed queued pictures so display does not stall;
- *  - once a key frame arrives in the ring, drop everything before it (a key frame is never dropped).
+ *  - after CU_JUMP_US, use an IDR already in the ring. Skip only the pictures before the first IDR;
+ *  - after CU_AGE_US with more than one picture waiting, ask for an IDR (want_idr 2, at most once
+ *    per CU_ASK_US). Keep feeding the decoder even if the sender cannot provide one.
  * libcicplay counts every frame it enqueues so the DSP can skip redundant outputs while behind; dropped
  * frames are reported back via ring pad[3] = session << 16 | dropped (mod 2^16) when record.pad has bit 0 set. */
-#define CU_AGE_US 400000u
+#define CU_JUMP_US 60000u
+#define CU_AGE_US 150000u
 #define CU_ASK_US 700000u
 static struct { uint32_t tag, n, scan_rp, scan_wp; uint64_t asked; } g_cu;
 static void cu_start(ring_hdr *r)
@@ -343,7 +344,7 @@ static int cu_check(ring_hdr *r, const unsigned char *rbuf, uint32_t rp, uint32_
 {
     int64_t age = (int64_t)(now - h->pts_us); uint32_t p, n = 0; ring_rec q;
     if (age > (int64_t)g_pace.cu_age_max) g_pace.cu_age_max = (uint32_t)age;
-    if (age < (int64_t)CU_AGE_US || h->idr) return 0;
+    if (age < (int64_t)CU_JUMP_US || h->idr || CU_STEP(r, rp, *h) == wp) return 0;
     if (rp != g_cu.scan_rp || wp != g_cu.scan_wp) {       /* something new since the last look */
         g_cu.scan_rp = rp; g_cu.scan_wp = wp;
         for (p = CU_STEP(r, rp, *h); n < 512u && cu_next(r, rbuf, &p, wp, &q) && !q.idr; p = CU_STEP(r, p, q)) n++;
@@ -359,7 +360,7 @@ static int cu_check(ring_hdr *r, const unsigned char *rbuf, uint32_t rp, uint32_
     }
     /* 2: only behind (the references are fine), so a host whose sender cannot make a fresh IDR (screen mirroring)
      * gives nothing again; never lowers a pending 1 (references lost). */
-    if (!g_cu.asked || now - g_cu.asked > CU_ASK_US) {
+    if (age >= (int64_t)CU_AGE_US && (!g_cu.asked || now - g_cu.asked > CU_ASK_US)) {
         g_cu.asked = now; if (r->want_idr != 1u) r->want_idr = 2; g_pace.cu_asks++;
     }
     return 0;

@@ -65,12 +65,11 @@
  *    1 MiB video ring never fills;
  *  - CPL_VPICS: pictures sent to the DSP and not yet decoded (the RGB block's
  *    decoded count; or shown, if that comes first); above it they wait in the
- *    host ring, and when they have waited 400 ms a key frame is asked for and
- *    everything before it dropped;
+ *    host ring where cicaalive can catch up at the next key frame (live.inc);
  *  - CPL_RTPRIO: priority of cicaalive's main loop and of libdspipc's threads
  *    (above HmiMain's threads at 9..12). */
 #define CPL_VFLOW_KB 600
-#define CPL_VPICS 4
+#define CPL_VPICS 3
 #define CPL_RTPRIO 13
 
 /* Auto-open (start CarPlay when an iPhone is plugged in). On unless

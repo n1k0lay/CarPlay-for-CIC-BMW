@@ -12,7 +12,7 @@
  *     any drop nothing until the next IDR, as libcicaa;
  *   - want_idr (set by cicaalive when it attaches or resyncs: 1, or is behind:
  *     2) -> the key frame request hook (dsp_hooks.h) with its reason
- *     (KEY_FRAME_NEED, KEY_FRAME_CATCH_UP), from a poller thread every 50 ms, because
+ *     (KEY_FRAME_NEED, KEY_FRAME_CATCH_UP), from a poller thread also woken on input, because
  *     the phone may send no frame at all while its screen is still. A drop
  *     with a reader attached asks for a key frame too (at most once a second);
  *     libcicaa does not, it waits for the reader's request. */
@@ -40,8 +40,7 @@
 #define VIDEO_DSP_RING_NAME DSP_VRING_NAME
 #endif
 
-/* cicaalive's want_idr is shared memory with no wake-up, so it is polled
- * every 100 ms (video_close wakes the poller immediately via condvar). */
+/* Poll even when no input arrives: cicaalive only writes a shared word. */
 #define POLL_MS 100
 #define TIMING_WINDOW_US 5000000u    /* one timing line every 5 s */
 #define ALIVE_CHECK_US 500000u
@@ -71,7 +70,7 @@ struct video {
     volatile int quit;
 
     pthread_mutex_t lock;          /* configured, self_idr, quit between the two threads */
-    pthread_cond_t cond;           /* wakes poller immediately on video_close */
+    pthread_cond_t cond;           /* requests during input, or video_close */
     int configured;                /* an avcC is in the ring for this session */
     int self_idr;                  /* screen thread asks the poller for a key frame */
     volatile int reader_alive;
@@ -394,7 +393,10 @@ int video_configure(struct video *v, enum video_codec codec, const uint8_t *conf
 static void ask_key_frame(struct video *v)
 {
     pthread_mutex_lock(&v->lock);
-    v->self_idr = 1;
+    if (!v->self_idr) {
+        v->self_idr = 1;
+        pthread_cond_signal(&v->cond);
+    }
     pthread_mutex_unlock(&v->lock);
 }
 
@@ -617,6 +619,10 @@ static void video_frame_submit(struct video *v, const uint8_t *data, size_t len,
         pthread_mutex_unlock(&v->lock);
     }
     v->need_idr = 0;
+    /* A shared request may have arrived just after the last poll. Wake the
+     * poller on the next frame without increasing its idle polling rate. */
+    if (v->ring->want_idr)
+        pthread_cond_signal(&v->cond);
     if (sei_len) {
         v->sei_sent++;
         LOGI(TAG, "SEI #%lu before IDR (frame %lu): session 0x%08X mailbox bus 0x%08X, record %lu bytes",
