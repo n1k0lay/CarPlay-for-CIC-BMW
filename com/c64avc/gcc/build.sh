@@ -39,7 +39,7 @@ asm() {     # $O/$1.s -> $O/$1.o; ALIGN: see align.py ("none": as it is)
 }
 own() {     # options of one file
     case "$1" in
-    c64avc_deblk) echo "${DBK_OPT:--fno-gcse -fno-tree-pre -fno-tree-ch -fno-ivopts}" ;;
+    c64avc_deblk) echo "${DBK_OPT:--Os -fno-gcse -fno-tree-pre -fno-tree-ch -fno-ivopts}" ;;
     c64avc_cabac) echo "${CAB_OPT:--Os}" ;;
     c64avc_mc) echo "${MC_OPT:-}" ;;
     esac
@@ -50,7 +50,7 @@ one() {     # source -> object
     case "$s" in
     *.asm) python3 "$ROOT/gcc/ti2gas.py" "$s" "$O/$b.s" $TMA && asm "$b" ;;
     *.c)   python3 "$ROOT/gcc/ti2gcc.py" $([ -n "${C_LOOPS:-}" ] || echo -k) "$s" "$O/$b.c" &&
-           # (own: at -O2 the CABAC file is too big for L2, and the deblocking without its options)
+           # CABAC and deblocking need -Os to fit their respective L2 regions.
            "${P}gcc" "${CF[@]}" $(own "$b") -S "$O/$b.c" -o "$O/$b.s" && asm "$b" ;;
     esac
 }

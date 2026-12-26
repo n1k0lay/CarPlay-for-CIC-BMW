@@ -639,6 +639,27 @@ C64_HOT void c64avc_deblock_mb_row(c64avc_dec_t *dec, uint32_t mb_y)
             }
         }
 
+#ifdef _TMS320C6X
+        /* A skipped top block has a single reference and MV and no residuals.
+         * For uniform left/current blocks with no luma coefficients and the
+         * same prediction, every internal and boundary strength is zero. */
+        while (top && (top->flags & MBF_SKIP) && DBK_BIT(cfg, 18)) {
+            const c64avc_row_dbk_mb_t *left = cur - 1;
+            uint32_t diff = cur->nz_y | left->nz_y;
+            diff |= (cur->is_intra & left->is_intra & DBK_FLAG_UNIFORM) ^ DBK_FLAG_UNIFORM;
+            diff |= (cur->dpb_slot[0] ^ left->dpb_slot[0]) | (cur->dpb_slot[0] ^ top->dpb_slot[0]);
+            diff |= (_mem4_const(cur->mv_l0) ^ _mem4_const(left->mv_l0)) |
+                    (_mem4_const(cur->mv_l0) ^ _mem4_const(top->mv_l0));
+            if (diff) break;
+            row_y += 16u;
+            if (row_y >= row_y_end) return;
+            top_y += 16u;
+            top++;
+            cur++;
+            cur_qp = (int)cur->qp_y;
+        }
+#endif
+
         /* Classify inter MB uniformity & internal-edge activity once into cfg bits 19 & 21 */
         cfg &= ~((1u << 19) | (1u << 21));
         if (cur_qp >= eff_thr) {
