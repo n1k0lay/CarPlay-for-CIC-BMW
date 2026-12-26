@@ -70,6 +70,7 @@ code = r"""
 #include <string.h>
 #include <unistd.h>
 #include "cic/cpl_i18n.h"
+static int g_lang = CPL_LANG_EN;
 #include "cic/cpl_hmi_api.h"
 #include "bt/bt_phones.h"
 static char g_icon[300];
@@ -80,11 +81,9 @@ static char g_own[300], g_log[300];
 enum { MODEL_PHONE_LIST = 621 };
 typedef struct bt_phone bt_phone;
 static unsigned put_str(char* b, unsigned n, const char* s) { while (*s) b[n++] = *s++; return n; }
-static int g_lang = CPL_LANG_RU;
 static unsigned tr_append(char* b, unsigned n, unsigned cap, const char* s) {
     const cpl_tr* r = cpl_tr_row(kCplTr, sizeof kCplTr / sizeof kCplTr[0], s);
-    if (!r) return put_str(b, n, cpl_ui_label(s, g_lang));
-    return cpl_tr_put(b, n, cap, r, g_lang);
+    return r ? cpl_tr_put(b, n, cap, r, g_lang) : put_str(b, n, cpl_ui_label(s, g_lang));
 }
 static void copy_str(char* b, const char* s, unsigned cap) { snprintf(b, cap, "%s", s); }
 static void clog(const char* s) { snprintf(g_log, sizeof g_log, "%s", s); }
@@ -138,14 +137,19 @@ int main(int, char** v) {
     /* the marks: main 0/1, used 0/1; the file is in order of use */
     start(1, 1); bonds(A KEY "0 1 - Alpha\n" B KEY "0 1 - Beta\n" C KEY "0 0 - Gamma\n");
     phones_show(&g_app, 1); page_is(3); assert(images == 1);
+    g_lang = CPL_LANG_RU;
+    phones_show(&g_app, 1);
     assert(!strcmp(text[1020], "Alpha (посл.)") && !strcmp(text[1021], "Beta") && !strcmp(text[1022], "Gamma"));
+    g_lang = CPL_LANG_EN;
+    phones_show(&g_app, 1);
+    assert(!strcmp(text[1020], "Alpha (last)") && !strcmp(text[1021], "Beta") && !strcmp(text[1022], "Gamma"));
     bonds(A KEY "1 1 - Alpha\n" B KEY "0 1 - Beta\n");   /* the main phone was the last: nobody else is */
-    phones_show(&g_app, 1); page_is(2); assert(!strcmp(text[1020], "Alpha (осн.)") && !strcmp(text[1021], "Beta"));
+    phones_show(&g_app, 1); page_is(2); assert(!strcmp(text[1020], "Alpha (main)") && !strcmp(text[1021], "Beta"));
     bonds(B KEY "0 1 - Beta\n" C KEY "0 1 - Gamma\n" A KEY "1 1 - Alpha\n");
-    phones_show(&g_app, 1); assert(!strcmp(text[1020], "Alpha (осн.)") && !strcmp(text[1021], "Beta (посл.)") && !strcmp(text[1022], "Gamma"));
+    phones_show(&g_app, 1); assert(!strcmp(text[1020], "Alpha (main)") && !strcmp(text[1021], "Beta (last)") && !strcmp(text[1022], "Gamma"));
     bonds(C KEY "0 0 - Gamma\n" B KEY "0 1 - Beta\n");   /* never used, though first in the file */
-    phones_show(&g_app, 1); assert(!strcmp(text[1020], "Beta (посл.)") && !strcmp(text[1021], "Gamma"));
-    strcpy(g_to, C); phones_show(&g_app, 1); assert(!strcmp(text[1021], "Gamma (связь…)")); g_to[0] = 0;
+    phones_show(&g_app, 1); assert(!strcmp(text[1020], "Beta (last)") && !strcmp(text[1021], "Gamma"));
+    strcpy(g_to, C); phones_show(&g_app, 1); assert(!strcmp(text[1021], "Gamma (connecting...)")); g_to[0] = 0;
 
     /* what HmiMain drops while the page is not made is sent again when it is on the screen, and then only what changed */
     start(1, 1); deaf = 1; phones_show(&g_app, 1); deaf = 0; phones_show(&g_app, 0); page_is(2);
@@ -159,7 +163,7 @@ int main(int, char** v) {
     phones_show(&g_app, 0); page_is(1); assert(phone_row_pressed(0) && !strcmp(g_ph_mac, C));
     assert(!phone_row_pressed(1) && !phone_row_pressed(15) && !phone_row_pressed(-1) && !strcmp(g_ph_mac, C));
 
-    bonds(""); phones_show(&g_app, 0); page_is(0); assert(!strcmp(text[1041], "Нет сохранённых телефонов") && !phone_row_pressed(0));
+    bonds(""); phones_show(&g_app, 0); page_is(0); assert(!strcmp(text[1041], "No phones yet") && !phone_row_pressed(0));
     static char many[4000]; int n = 0;   /* all 16 */
     for (int i = 0; i < 16; ++i) n += snprintf(many + n, 100, "AA:00:00:00:00:%02X" KEY "0 1 - P%d\n", i, i);
     bonds(many); phones_show(&g_app, 0); page_is(16); assert(phone_row_pressed(15) && !strcmp(g_ph_mac, "AA:00:00:00:00:0F"));
@@ -167,15 +171,22 @@ int main(int, char** v) {
     /* a long name gives way to the marks behind it, whole characters only; the phone keeps its name */
 #define LONG "Long invented phone name with 47 characters....."
     bonds(A KEY "1 1 - " LONG "\n"); strcpy(g_to, A); phones_show(&g_app, 0);
-    const char* mark = " (осн.) (связь…)"; unsigned len = strlen(text[1020]);
+    const char* mark = " (main) (connecting...)"; unsigned len = strlen(text[1020]);
     assert(!strcmp(text[1020] + len - strlen(mark), mark) && !strncmp(text[1020] + len - strlen(mark) - 3, "...", 3) && !strncmp(text[1020], "Long ", 5));
     assert(pr_width(text[1020]) <= PR_ROW_WIDTH && !strncmp(g_ph[0].name, LONG, 47)); g_to[0] = 0;
     bt_phone p; memset(&p, 0, sizeof p); strcpy(p.mac, A); strcpy(p.name, LONG + 1); char t[PHONE_TEXT_MAX];
     phone_row_text(t, p, 0); assert(!strcmp(t, p.name));   /* nothing behind it: left whole */
-    p.here = p.last = 1; strcpy(p.name, "Short"); phone_row_text(t, p, 0); assert(!strcmp(t, "Short (посл.) (в сети)"));
+    /* Keep the full Russian connecting status and a recognisable name even with a second mark. */
+    g_lang = CPL_LANG_RU;
+    p.last = 1; strcpy(p.name, "iPhone"); phone_row_text(t, p, A);
+    assert(!strcmp(t, "iPhone (посл.) (подключение…)") && pr_width(t) <= PR_ROW_WIDTH);
+    p.last = 0; p.main = 1; strcpy(p.name, "Телефон Александра"); phone_row_text(t, p, A);
+    assert(!strncmp(t, "Тел", strlen("Тел")) && strstr(t, "... (осн.) (подключение…)") && pr_width(t) <= PR_ROW_WIDTH);
+    p.main = 0; g_lang = CPL_LANG_EN;
+    p.here = p.last = 1; strcpy(p.name, "Short"); phone_row_text(t, p, 0); assert(!strcmp(t, "Short (last) (connected)"));
     for (int pad = 0; pad < 4; ++pad) {   /* wherever the cut falls */
         p.name[0] = 0; for (int k = 0; k < pad; ++k) strcat(p.name, "i"); while (strlen(p.name) < 44) strcat(p.name, "\xd0\x96");
-        phone_row_text(t, p, 0); const char* dots = strstr(t, "..."); assert(dots && !strcmp(dots, "... (посл.) (в сети)") && (dots - t - pad) % 2 == 0 && pr_width(t) <= PR_ROW_WIDTH);
+        phone_row_text(t, p, 0); const char* dots = strstr(t, "..."); assert(dots && !strcmp(dots, "... (last) (connected)") && (dots - t - pad) % 2 == 0 && pr_width(t) <= PR_ROW_WIDTH);
     }
     /* measured on the CIC's screen (pixels): never taken for narrower */
     assert(pr_width("Phone 10") >= 153 && pr_width("Alpha Test (main)") >= 290 && pr_width("Bravo Test") >= 173 && pr_width("Long invented phone name with 47...") >= 608);
@@ -195,8 +206,13 @@ int main(int, char** v) {
     }
     start(1, 1); copy_str(g_icon, v[3], sizeof g_icon); copy_str(g_own, v[3], sizeof g_own); phones_show(&g_app, 1); page_is(16); assert(!images);   /* both bad */
     /* no setProperty: the text list, the rows left as they are (hidden by the XML) */
-    start(0, 1); phones_show(&g_app, 1); assert(!sets && !images && list_n == 16 && !strcmp(list[0], "P0 (посл.)") && phone_row_pressed(3) && !strcmp(g_ph_mac, "AA:00:00:00:00:03"));
-    bonds(""); phones_show(&g_app, 0); assert(list_n == 1 && !strcmp(list[0], "Нет сохранённых телефонов") && !phone_row_pressed(0));
+    start(0, 1); phones_show(&g_app, 1); assert(!sets && !images && list_n == 16 && !strcmp(list[0], "P0 (last)") && phone_row_pressed(3) && !strcmp(g_ph_mac, "AA:00:00:00:00:03"));
+    bonds(""); phones_show(&g_app, 0); assert(list_n == 1 && !strcmp(list[0], "No phones yet") && !phone_row_pressed(0));
+    g_lang = CPL_LANG_RU;
+    phones_show(&g_app, 0); assert(list_n == 1 && !strcmp(list[0], "Нет сохранённых телефонов"));
+    bonds(B KEY "0 1 - Beta\n" A KEY "1 1 - Alpha\n" C KEY "0 0 - Gamma\n");
+    phones_show(&g_app, 0); assert(list_n == 3 && !strcmp(list[0], "Alpha (осн.)") && !strcmp(list[1], "Beta (посл.)"));
+    strcpy(p.name, "Short"); phone_row_text(t, p, 0); assert(!strcmp(t, "Short (посл.) (в сети)"));
     return 0;
 }
 """
