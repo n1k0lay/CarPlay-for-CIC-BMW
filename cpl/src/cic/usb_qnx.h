@@ -5,6 +5,7 @@
 
 #include <stdint.h>
 
+#include "usb_rectime.h"
 #include "wired/cp_usb.h"
 
 /* Waits until deadline_ms (CLOCK_MONOTONIC milliseconds) for an iPhone,
@@ -28,9 +29,22 @@ int cp_usb_qnx_apple_present(void);
  * for longer, then a restart of io-usb if that is sure to work, each once per open; it does so too when it finds the
  * link dead itself (see usb_recover_qnx.h). */
 int cp_usb_qnx_dead(void);
+/* The session has let go of its phone. If USB hung, the port goes off and on now, on a thread, not only in the next
+ * cp_usb_qnx_open(), which waits for what is left of it. Until the phone is back (7 s at most) it counts as present and the
+ * link as dead, and its return is not told to the watch: nobody plugged it in.
+ * If the hung session had got the controller going (the quick recovery, off with CPL_QUICKREC_OFF), the thread first waits
+ * for the phone to come back without that, asks it for its CarPlay mode and holds it for the next cp_usb_qnx_open(). Only if
+ * it does not come back the port goes off and on. */
+void cp_usb_qnx_closed(void);
+/* A step of the recovery after a hang, if there is one going on: with the first picture its log line comes. */
+void cp_usb_qnx_mark(enum usb_rec_step step);
 /* How USB hung in the last session, 0 if not: 1 = cp_usb_qnx_dead(), 2 = and the phone was reported removed then, at the
- * hang or within 10 s of the attempt to get the controller going. Until the next cp_usb_qnx_open(). */
+ * hang or within 10 s of the attempt to get the controller going. 3 = the quick recovery is at work or holds the phone
+ * ready; it becomes 1 if that gives up. Until the next cp_usb_qnx_open(), until the phone is unplugged (the port
+ * empty for 2 s with its power on); 2 for some 30 s at most. */
 int cp_usb_qnx_hung(void);
+/* A session without the cable starts: how the last one ended says nothing about its end. */
+void cp_usb_qnx_hung_over(void);
 /* Is anything on a USB port, by the controllers' registers, whether io-usb lists it or not? Also 1 if not known. */
 int cp_usb_qnx_plugged(void);
 /* Not 0 if that did not help in the last cp_usb_qnx_open(). 1: io-usb is down, or cannot be reached, probably until the

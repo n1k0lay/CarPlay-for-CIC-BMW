@@ -33,21 +33,13 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9    # v6.1.0
         with:
           path: ci-inputs/dsp
-          key: dsp-gcc-${{ hashFiles('com/c64avc/**') }}
-      - name: Build the decoder for the five DSP images
+          key: dsp-any-${{ hashFiles('com/c64avc/**') }}
+      - name: Build the decoder
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
-          docker build -t c6x-gcc com/c64avc/gcc
-          for image in 2356132 2363004 2362340 2362232 2026684; do
-            dir=dsp-$image-c64avc
-            [ "$image" = 2356132 ] && dir=dsp-c64avc
-            mkdir -p "work/$dir" "ci-inputs/dsp/$dir"
-            echo "::group::$image"
-            docker run --rm -v "$PWD:/repo:ro" -v "$PWD/work/$dir:/out" -e IMAGE=$image -e PYTHONDONTWRITEBYTECODE=1 \
-              c6x-gcc /repo/com/c64avc/gcc/build.sh
-            echo "::endgroup::"
-            cp "work/$dir/blob.bin" "work/$dir/blob.map" "ci-inputs/dsp/$dir/"
-          done
+          tools/build.sh dsp
+          mkdir -p ci-inputs/dsp/any
+          cp build/dsp/any/h264blob_any.bin ci-inputs/dsp/any/
       - name: Draw the icons
         run: |
           python3 -m venv /tmp/venv
@@ -66,7 +58,7 @@ jobs:
     needs: inputs
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    container: ghcr.io/ubis/qnx6-sh4-toolchain@sha256:84d34bde358ae10334d38c4f8dbef62e87d48dbfb03b9d2bb9088d48e932ad7a
+    container: ghcr.io/ubis/qnx6-sh4-toolchain@sha256:64bb476702f5a3c26b3e022cee624b661b7855eb9254ba1f54ed4dcaa78e76e3
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1    # v7.0.1
         with:
@@ -112,6 +104,8 @@ jobs:
         run: |
           python3 -m venv /tmp/venv
           /tmp/venv/bin/pip install cryptography
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq binutils-sh4-linux-gnu    # aa/tools/test_gcm_sh4.py
       - name: Run tests
         run: |
           failed=0
@@ -146,15 +140,15 @@ jobs:
         run: |
           cat > notes.md <<NOTES
           > [!WARNING]
-          > **Automatic test build, not tried in a car.** The head unit code is built with GCC 13 instead of the QNX compiler and
-          > has never run in a car in this form. The DSP decoder is built with GCC as well; it ran in one car, for a few minutes,
-          > and only for the DSP image 2363004. USB hangs while driving are a known, open problem.
-          > Keep the recovery stick at hand.
+          > **Automatic build: nobody has tried exactly this one in a car. No warranty, no guarantee, at your own risk.**
+          > Builds like it ran in one car, for a few minutes, with the DSP image 2363004. A crash of the plugin at the CIC's start could make
+          > the CIC restart over and over; CarPlay switches itself off after a few failed starts, but that has been tried only in an emulator. USB hangs are a known, open problem.
+          > Read [Before you install]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.md#before-you-install) and make the uninstall stick too.
 
           Built from $GITHUB_SHA by [this run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). The next push to main-cpl replaces it.
 
           - \`cic_cpl-<version>-gcc-<commit>.zip\`: the CarPlay stick. It has no MFi identity, and CarPlay does not connect without one: see [cpl/README.md]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/cpl/README.md#what-you-need).
-          - \`cic_cpl-recovery-gcc-<commit>.zip\`: a stick that uninstalls CarPlay.
+          - \`cic_cpl-recovery-gcc-<commit>.zip\`: the uninstall stick, which removes CarPlay.
 
           Free, for noncommercial use: the licences are in the zip. Source: this commit and its submodules.
           NOTES

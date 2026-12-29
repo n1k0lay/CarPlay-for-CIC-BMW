@@ -19,7 +19,7 @@ submodules), the c64avc decoder from `com/c64avc/` and the RTL8821CU firmware fr
 ## What you need
 
 - **Docker**, on macOS or Linux. Both compilers are GCC and come in containers: [ubis/qnx6-sh4-toolchain](https://github.com/ubis/qnx6-sh4-toolchain)
-  (GCC 13, pinned) for the head unit, Fedora's GCC and binutils for the C6000 (`com/c64avc/gcc/Dockerfile`) for the DSP decoder. No QNX
+  (GCC 13, release 13.5.0-2 or newer, pinned) for the head unit, Fedora's GCC and binutils for the C6000 (`com/c64avc/gcc/Dockerfile`) for the DSP decoder. No QNX
   SDK, no TI tools, no accounts.
 - Python 3.9+ with Pillow, for `cpl/tools/make_oem_icon.py` only.
 - An **MFi identity** (`certificate.p7b`, `identity.pk8`: an Apple MFi accessory certificate and its private key,
@@ -41,7 +41,7 @@ MFI_DIR=/path/to/mfi ICONS_DIR=/path/to/icons tools/build.sh
 `make_oem_icon.py` downloads an SF Symbols glyph by default; Apple licenses those for Apple-platform apps only, so
 for anything you share pass your own picture with `--input my_icon.png`.
 
-`tools/build.sh` first builds the DSP decoder for the five DSP images, if its sources changed since (into `build/dsp`, or
+`tools/build.sh` first builds the DSP decoder, if its sources changed since (into `build/dsp`, or
 `DSP_BUILD`; `tools/build.sh dsp` does only that), then runs `cpl/tools/build.py` in the toolchain's container. Arguments go to `build.py`:
 `--out /cic-repo/<dir>` (the repository is mounted at `/cic-repo`), `--no-blob` for a stick without the decoder. It passes `ICONS_DIR`,
 `MFI_DIR`, `MBEDTLS_DIR` and `DSP_BUILD` on, mounting the ones outside the repository read-only.
@@ -60,7 +60,7 @@ docker run --rm \
   -v "$PWD/cpl/out:/cpl-output" \
   -v "$ICONS_DIR:/icons:ro" -e ICONS_DIR=/icons \
   -v "$DSP_BUILD:/dsp:ro" -e DSP_BUILD=/dsp \
-  ghcr.io/ubis/qnx6-sh4-toolchain@sha256:84d34bde358ae10334d38c4f8dbef62e87d48dbfb03b9d2bb9088d48e932ad7a \
+  ghcr.io/ubis/qnx6-sh4-toolchain@sha256:64bb476702f5a3c26b3e022cee624b661b7855eb9254ba1f54ed4dcaa78e76e3 \
   python3 cpl/tools/build.py --out /cpl-output
 ```
 
@@ -71,7 +71,7 @@ GitHub builds every push to `main-cpl` too and publishes it as the pre-release
 
 Until 2026.12.26.8 the head unit code was built with gcc 3.3.5 of the QNX SDK, and the decoder with TI's compiler.
 
-- **Head unit code:** run in one car on 26 December 2026, for two sessions of 5 minutes. In an emulated CIC (26 December 2026) it installs, HmiMain loads it and a session starts, as
+- **Head unit code:** run in one car on 26 December 2026, for four sessions (two of 5 minutes, two of about a minute). In an emulated CIC (26 December 2026) it installs, HmiMain loads it and a session starts, as
   far as that goes without an MFi identity. A test program in there gave the same results with the libraries of both compilers: mbed
   TLS's self-tests, ChaCha20-Poly1305, X25519, Ed25519, SRP and Opus bit for bit, AAC-LC and AAC-ELD within 1 of 16 bits. `cicplay.log`
   names the compiler in its first line.
@@ -80,6 +80,10 @@ Until 2026.12.26.8 the head unit code was built with gcc 3.3.5 of the QNX SDK, a
 The loader in QNX 6.3.2 needs page-aligned ELF segments, so `CPPlugin.so` is linked with `-z max-page-size=4096`.
 
 ## Installing
+
+> [!CAUTION]
+> No warranty, no guarantee, at your own risk. A crash of the plugin at the CIC's start could make the CIC restart over and over. The [loop guard](#the-loop-guard)
+> is there for that, but does not cover every case. Read [Before you install](../README.md#before-you-install) and make the uninstall stick too.
 
 1. Copy **the contents** of `out/usb/` to the root of an empty FAT32 USB stick (`copie_scr.sh`, `VERSION`, `CPL/`,
    `CPLSET/`, `ICONS/` and, from `MFI_DIR`, `MFI/`).
@@ -121,8 +125,10 @@ after that the car's own stay, whatever the stick has. The other files are for e
 | `buttons.txt` | see [Button remapping](#button-remapping-cplsetbuttonstxt) |
 | `phone.png`, `phone.default` | your own icon on the Phones page, and back to the default: see [Your own icon](#your-own-icon-cplsetphonepng) |
 | `nosvs.on` | see [Troubleshooting](#troubleshooting) |
+| `quickrec.off` | no quick recovery after a USB hang, only the port's power off and on, as in 2026.12.26.14: see [Troubleshooting](#troubleshooting) |
+| `findhmi.on` | **experimental, never tried in a car:** on an HmiMain that is not listed, look for its addresses. See [HMI_AUTODETECT.md](docs/HMI_AUTODETECT.md) first |
 
-A switch file removed from the stick (`nosvs.on`) is removed from the car at the next install; `buttons.txt` is only
+A switch file removed from the stick (`nosvs.on`, `quickrec.off`, `findhmi.on`) is removed from the car at the next install; `buttons.txt` is only
 installed if the car has none, and `phone.png` is only ever set.
 A `switches.list` on the stick names further switch files it manages.
 
@@ -167,12 +173,17 @@ If the controller stops (`USB hangs` in `cicplay.log`), CarPlay switches the con
 without ending the session. A hang that shows in the controller's registers and lists as all recorded ones did is acted on
 after about 0.4 seconds, any other after two. If it does not take up its work again, or no data moves within 2.5 seconds after
 it did, the session ends and CarPlay connects again. In cars no attempt within the session has got a hang going again, also not
-resetting the controller and waking the iPhone (2026.12.26.8 and .9: the iPhone left the bus, and it took 61 s until CarPlay ran again), so
-nothing more is tried.
+resetting the controller and waking the iPhone (2026.12.26.8 and .9: the iPhone left the bus, and it took 61 s until CarPlay ran again).
 
-If that does not help (`the USB link is dead`), the session ends and the next Connect, automatic
-or not, shows "Restarting USB..." while it switches the phone's port off and on, a second time for longer if needed
-(up to about half a minute). Only then does it restart the CIC's USB driver `io-usb`, and only if the driver's program can
+So the next step is for the next session, not for this one: the quick recovery resets the controller at once (its light reset, without
+the port's power). The iPhone leaves the bus and should come back by itself about a second later; while the old session is still being closed it is
+asked for its CarPlay mode and held for the next Connect, which starts as soon as the old picture is closed. If it does not get that
+far, what follows is done as before. `quickrec.off` turns the quick recovery off.
+
+If that does not help either (`quick recovery given up`, with the reason), or is off, the session ends and, while it does, the phone's port is switched off and on.
+The next Connect, automatic (3 s after the session's end) or not, shows "Restarting USB..." while it waits for the iPhone, and
+switches the port a second time for longer if needed (up to about half a minute). Once the picture is back, one line in
+`cicplay.log`, `USB recovery:`, tells how long it all took, each part of it, and at its end which way it went and why. Only then does it restart the CIC's USB driver `io-usb`, and only if the driver's program can
 be opened: on some CICs `/sbin/io-usb` cannot be opened once the CIC runs, and ending it left USB dead, the CIC's own
 iPod function included. Whether it could be restarted is logged at each wired session's start (`could be started again` /
 `could not be started again`). If none of this helped, the status says one of two things. "Replug the iPhone, or
@@ -195,7 +206,7 @@ addresses.
 
 ### Decoder stage times
 
-`STAGET=1 tools/build.sh --out /cic-repo/build/stick-staget` builds a measuring stick: its DSP blobs also log, every
+`STAGET=1 tools/build.sh --out /cic-repo/build/stick-staget` builds a measuring stick: its DSP blob also logs, every
 300 pictures, where the decode time goes (wall time, averages per picture in 0.01 ms). The normal build is unchanged.
 
 ```
@@ -319,6 +330,42 @@ until the CIC has restarted fully. Other crashes do not count. The log tells at 
 Copy the contents of `out/cic_cpl-recovery.zip` to a FAT32 stick and plug it in: it removes only CarPlay's
 directories (the plugin on the flash and `/mnt/hbdebug/cpl`) and reboots.
 
+### The loop guard
+
+CarPlay notes each start of the CIC in `/mnt/hbdebug/cpl/start.run` before it does anything else, and removes the note after 60 seconds, when Connect is pressed,
+or when HmiMain ends in order. A note that is still there at the next start means the start failed. CarPlay then stays off (`start.off`) after
+
+- **2** starts in a row in which HmiMain crashed (it left a new crash dump), or
+- **5** starts in a row cut short without one: a freeze, or the CIC switched off within the first minute, which look the same.
+
+The CIC then starts without CarPlay, and **Apple CarPlay is gone from the menu**. Plugging the install stick in again, best with a version that fixes the
+fault, brings it back. If you want CarPlay removed, use the uninstall stick.
+
+Tried in an emulated CIC with a plugin made to crash on purpose, not in a car: crashes 3 s and 20 s after the start, a freeze after 3 s and a crash while the plugin is created switched CarPlay off
+after 5 starts, a crash after 50 s with a crash dump after 2, and the menu then stayed. After a crash while the plugin is created the CIC did not restart by itself: it has
+to be restarted by hand each time (usually by holding the volume knob for about 30 seconds). Installing again brought CarPlay back, and a good start leaves no note.
+
+It does not help if the CIC crashes before it has called the plugin, if it crashes later than 60 seconds after that, if only the menu hangs while the rest goes on, or if
+the hard disk is not there at that moment. For those there is the uninstall stick:
+
+### The uninstall stick in a restart loop
+
+Tried on 26 December 2026 in an emulated CIC with a plugin without the loop guard, made to crash on purpose, BMW's own USB and stick programs, and the uninstall stick (`cic_cpl-recovery.zip`). Not tried in a car.
+BMW's `proc_scriptlauncher` runs the stick's script. It does not need HmiMain, but the car starts it only about 28 s after HmiMain (36 s after
+the CIC starts, from a car's logs). The emulator started it at the same moment.
+
+| The plugin | What the CIC does | Uninstall stick |
+|---|---|---|
+| crashes while it is loaded | stays on without a menu, no restart | ✅ removed CarPlay, menu back |
+| freezes HmiMain after 3 s | restarts about 80 s after HmiMain starts | ✅ removed CarPlay, menu back |
+| crashes HmiMain after 50 s | restarts at 51 s, over and over | ✅ removed CarPlay, menu back |
+| crashes HmiMain after 20 s | restarts at 21 s, over and over | ❌ restarts before the stick is read |
+| crashes HmiMain after 3 s | restarts at 4 s | ❌ the same |
+
+The plugin was gone about 9 s after the stick went in. A stick that was already in when the launcher started was ignored, as in a car's log. Twice, with the stick put in 5 s after the launcher started, the script did not run in that restart; pull the
+stick out and put it in again. When a car restarts after HmiMain has died is the emulator's model, not measured in a car, and whether the car
+starts the launcher at all without a working HmiMain is not known.
+
 ## Supported HmiMain builds
 
 | HmiMain build                             | Date       | DSP image | Status |
@@ -344,6 +391,7 @@ directories (the plugin on the flash and `/mnt/hbdebug/cpl`) and reboots.
 | `CIC_L6_1107 B1107-501-1123S` Build 46    | 2012/04/05 | 2363004   | ✅     |
 | `CIC_L6_1203 B1203-490-1135A` Build 68    | 2011/08/31 | 2363004   | 🟡     |
 | `CIC_L6_1203 B1203-490-1143A` Build 72    | 2011/10/21 | 2363004   | 🟡     |
+| `CIC_L6_1203 B1203-490-1203A` Build 100   | 2012/01/12 | 2363004   | 🟡     |
 | `CIC_L6_1203 B1203-490-1215A` Build 105   | 2012/04/05 | 2363004   | 🟡     |
 | `CIC_L5_1107 B1107-501-1121A` Build 12    | 2011/05/20 | 2363004   | 🟡     |
 | `CIC_L5_1203 B1203-490-1207A` Build 77    | 2012/02/09 | 2363004   | 🟡     |
@@ -353,7 +401,12 @@ supported build first
 
 1123L was tested by this fork (see [Tested on](../README.md#tested-on)), the other ✅ by users of bmw-cic-mmi.
 
-If your HmiMain or DSP image is not listed:
+A DSP image that is not listed may work without a change: the installer looks for the addresses the decoder needs in it
+(`dspload fit`) and goes on only if every one is certain. The lines that start with `FIND` in `CPLINSTALL.TXT` say what it found. **No
+car with an unlisted image has tried this.** HmiMain still has to be listed,
+unless the experimental switch `CPLSET/findhmi.on` is on the stick ([HMI_AUTODETECT.md](docs/HMI_AUTODETECT.md)).
+
+If your HmiMain is not listed, or the DSP image is refused:
 
 1. Plug the install stick (`com/instmenu`) into the running CIC and choose **Extract FS0** (on the main menu when
    the HmiMain build is not supported, else under **Config**). It changes nothing on the CIC and writes

@@ -2,6 +2,75 @@
 
 A version is the date of the build, plus a number when there is more than one build that day.
 
+## 2026.12.27.5
+
+- **USB: an iPhone unplugged after a hang is noticed.** The port is watched for up to 30 s after a hang; empty for 2 s, the iPhone was
+  unplugged and the hang is over. Not tested in a car. Until now:
+  - the next Connect could switch off the power of whatever was plugged in instead;
+  - after a change to the Wi-Fi dongle, the next Connect still tried the cable;
+  - Auto-open missed an iPhone that was plugged in again within about 7 s.
+
+## 2026.12.27.4
+
+- **USB: a quick recovery after a hang**, meant to bring the picture back in about 9 to 10 s instead of 13 to 17. In the one hang in a car so
+  far it took 9.9 s. The hangs themselves are as before.
+  - The stopped controller is reset at once. Until now BMW's driver did that itself, but only after waiting 3 s for the iPhone's first
+    answer. The iPhone should then come back without its port's power being switched, about 1 s later.
+  - The change to the iPhone's CarPlay mode is made while the old session is still closing, and the next Connect starts as soon as the old
+    picture is closed, not 3 s after the session's end.
+  - If the iPhone does not come back that way, its port is switched off and on as before, up to about 2 s later than before.
+  - `quickrec.off` in `CPLSET` turns it off.
+- Every wired connect: the waits between looks at io-usb's list end as soon as the list changes.
+- `cicplay.log`: `USB recovery:` has more steps, in the order in which they came, and says which way the iPhone came back and why.
+
+## 2026.12.26.15
+
+- **Video helper:** the DSP connection is really freed at the end of a session (`dspipc_destroy` got the handle's address instead of the
+  handle). `cicaalive.log` says so if it fails: `dspipc_destroy rc=`. Not tested in a car.
+
+## 2026.12.26.14
+
+- **USB: CarPlay is back sooner after a hang**: 13.4 s after the last data in the one hang so far, instead of about 24. The hangs themselves are
+  as before.
+  - The iPhone's port is switched off and on as soon as the hung session has let go of the iPhone, not only in the next Connect. Its
+    5 s until it is back now run while the session ends.
+  - CarPlay connects again 3 s after the session's end instead of 5.
+  - The iPhone is looked at at once when it comes back after the request for CarPlay (1.8 s, on every connect).
+  - The iPhone (iOS 27.0.1) now says in another way that its network link is up. It was not understood, so every connect waited 3 s
+    for nothing.
+- `cicplay.log`: one line per recovery, `USB recovery:`, with the whole time and its parts.
+- With the loop guard of 2026.12.26.12. (An unpublished USB trial build had that number too; that trial is not in here.)
+
+Ran in one car for about 70 seconds of pictures: 1 USB hang, from which it recovered by itself, and no crash of the CIC's interface.
+
+## 2026.12.26.12
+
+- **Loop guard:** CarPlay switches itself off when the CIC keeps failing to start with it: after 2 starts in a row in which HmiMain crashed, or 5 in a row
+  that were cut short without a crash dump. A start counts as good after 60 seconds, or once Connect is pressed. CarPlay is then gone from the menu;
+  plug the install stick in again to bring it back. See [The loop guard](README.md#the-loop-guard).
+- **Recovery stick:** the instructions were wrong. A stick that is already in when the CIC starts is ignored: plug it in about 40 seconds after the start.
+- Everything else is as in 2026.12.26.11.
+
+Tested on a computer and in an emulated CIC only, not in a car.
+
+## 2026.12.26.11
+
+- **One DSP decoder for every CIC**, instead of one for each of five DSP images. The installer fills in the addresses of the car's DSP image:
+  from a table for the known ones, or found in the image. If one is in doubt, that image is refused.
+- **New HmiMain:** B1203-490-1203A Build 100 (DSP image 2363004) is listed, with everything the other builds of its family have.
+  Its addresses were read from the file; no car with it has tried this build.
+- **CIC versions that are not listed (experimental, off by default):** with `CPLSET/findhmi.on` on the stick, the installer looks for the
+  addresses CarPlay needs in the running HmiMain and installs only if every one is certain, in HmiMain and in the DSP image. They are used only
+  after Connect is pressed; if HmiMain ends then, they are not used again. See [HMI_AUTODETECT.md](docs/HMI_AUTODETECT.md).
+- **Installer:** the DSP decoder is installed again. `dspload` asked for its work file in `/tmp` to be written to disk; `/tmp` is memory
+  on a CIC and refuses that, so the first build with one decoder for every CIC installed CarPlay without a decoder.
+- **Russian:** CICs with Russian menus are recognised, and the phone, pairing and dark mode pages are translated (by n1k0lay).
+- USB, picture and sound are as in 2026.12.26.10.
+
+In a car on 26 December 2026, in Balanced, with the DSP image 2363004: it installed and ran two sessions, 1.6 minutes of pictures in all, with no
+decode errors and no crash. The first ended with a USB hang; CarPlay's picture was back about 23 s later. Detection in an unlisted CIC, and the other
+DSP images, have not been tried in a car.
+
 ## 2026.12.26.10
 
 - **USB:** the wake-up of 2026.12.26.8 is out again: it did not help in the car. After a hang it is as in 2026.12.26.7: the controller's

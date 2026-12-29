@@ -6,6 +6,7 @@
   - [Which USB port do I use?](#which-usb-port-do-i-use)
 - [Installing](#installing)
   - [What if my HmiMain build or DSP image is not supported?](#what-if-my-hmimain-build-or-dsp-image-is-not-supported)
+  - [Why is Apple CarPlay gone from the menu?](#why-is-apple-carplay-gone-from-the-menu)
   - [Why does the stick do nothing?](#why-does-the-stick-do-nothing)
   - [How do I update to a new release?](#how-do-i-update-to-a-new-release)
 - [CarPlay](#carplay)
@@ -50,6 +51,11 @@ port goes to the Combox and the CIC never sees the stick.
 
 ## Installing
 
+### Can this damage my CIC?
+
+It can leave it without a working menu, or restarting over and over. We have not seen that in a car, but it is possible, and there is no warranty of any
+kind. [Before you install](README.md#before-you-install) says how to keep the risk low and what to try if it happens.
+
 ### What if my HmiMain build or DSP image is not supported?
 
 The installer stops with `DSP_PATCH_FAILED_UNKNOWN_DSP_IMAGE`, or Connect shows "Unsupported Version".
@@ -58,10 +64,16 @@ Dump and extract `HmiMain` and `dvd_dm642.bin` as described in
 adding your build takes ([where to report](#what-do-i-collect-for-a-problem-report)). Never upload `fs0.img`: it holds your VIN and other
 private data.
 
+### Why is Apple CarPlay gone from the menu?
+
+CarPlay switches itself off when the CIC failed to start several times in a row with it, or was switched off within a minute five times in a row
+([the loop guard](cpl/README.md#the-loop-guard)). Plug the install stick in again to bring it back.
+
 ### Why does the stick do nothing?
 
 No reboot, no `CICINFO.TXT`? Check the port, then that the stick is FAT32 and the zip's contents are at its root,
-not in a folder. Plug it in once the CIC has fully started.
+not in a folder. Plug it in once the CIC has fully started; a stick that was already in is ignored until you pull it out and
+plug it in again.
 
 ### How do I update to a new release?
 

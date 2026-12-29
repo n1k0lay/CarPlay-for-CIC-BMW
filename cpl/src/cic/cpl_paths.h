@@ -11,7 +11,7 @@
  * day on, N 2 or higher; nothing compares it): logged at start (libcicplay, CPPlugin), sent to the phone as the accessory's firmware version, written to
  * the stick's VERSION by cpl/tools/build.py (the installer's first line). Set
  * it for every stick. */
-#define CPL_VERSION "2026.12.26.10"
+#define CPL_VERSION "2026.12.27.5"
 #define CPL_DIR                                                                \
   "/mnt/hbdebug/cpl" /* HDD: binaries + MFi identity (installer) */
 #define CPL_LOGS_ON CPL_DIR "/logs.on" /* exists = logging enabled */
@@ -86,6 +86,19 @@
 #define CPL_DARK_TXT CPL_DIR "/dark.txt" /* the choice made on the "Dark mode" page (dark_mode.h); none: never */
 #define CPL_AUTO_MARK CPL_DIR "/autostart.run"
 #define CPL_AUTO_RETRY CPL_DIR "/autostart.retry"
+/* The loop guard (plugin/cpl_guard.h): this start's mark with the counts of failed starts, and CarPlay off. */
+#define CPL_GUARD_RUN CPL_DIR "/start.run"
+#define CPL_GUARD_RUN_NEW CPL_DIR "/start.run.new"
+#define CPL_GUARD_OFF CPL_DIR "/start.off"
+#define CPL_GUARD_OK_S 60   /* HmiMain has run this long after cpl_create: the start was good */
+#define CPL_GUARD_CRASHES 2 /* HmiMain crashes in a row that switch CarPlay off */
+#define CPL_GUARD_CUTS 5    /* starts in a row cut short without a crash dump that do */
+/* An HmiMain that is not listed (plugin/cpl_hmi_auto.h): the switch (off unless the stick sets it), the addresses the
+ * installer found, and the mark of their use. */
+#define CPL_HMI_AUTO_ON CPL_DIR "/findhmi.on"
+#define CPL_HMI_AUTO_FILE CPL_DIR "/hmi_auto.bin"
+#define CPL_HMI_AUTO_MARK CPL_DIR "/hmi_auto.run"
+#define CPL_HMI_AUTO_MARK_NEW CPL_DIR "/hmi_auto.run.new"
 #define CPL_HMI_CORE "/mnt/hbdebug/core/HmiMain.core" /* its newest crash dump */
 #define CPL_AUTO_DELAY_S                                                       \
   20 /* watcher armed at the earliest this long after plugin create */
@@ -132,9 +145,18 @@
   60000 /* a session whose picture came this long before its end: the count   \
            starts again (usb_again.h). So does a Connect the user pressed */
 #define CPL_USB_AGAIN_GIVE_UP_MS 30000
+/* After a hang with the phone still listed: this long after the session's end. The last session's L1 surfaces are freed
+ * 2.3 to 2.6 s after it, and the phone is not back before about 5 s. */
+#define CPL_USB_AGAIN_REST_MS 3000
 /* The same if the phone was reported removed at the hang: once something has been
  * on the port again for this long, and the last session's display is closed. */
 #define CPL_USB_AGAIN_SETTLE_MS 1000
+/* The same while the quick recovery has the phone or is getting it (usb_qnx.c): only the last session's display is waited
+ * for, looked at this often. */
+#define CPL_USB_AGAIN_QUICK_MS 500
+#define CPL_USB_AGAIN_LOOK_MS 200
+/* Exists: no quick recovery after a USB hang, only the port's power off and on, as in 2026.12.26.14. */
+#define CPL_QUICKREC_OFF CPL_DIR "/quickrec.off"
 /* Clamp R on after the session it ended: the automatic Connect is given up this long after (the old session's close
  * and the cooldown come first). */
 #define CPL_CLAMP_AGAIN_GIVE_UP_MS 60000
