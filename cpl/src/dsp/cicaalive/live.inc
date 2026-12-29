@@ -55,8 +55,8 @@ static const char *const vfd_why[VFD_N] = { "readable",
     "old_session: the DSP block is of another session (echo != host session)" };
 static struct { uint32_t pts[VF_N], tag[VF_N]; uint64_t end[VF_N]; unsigned w, r; uint64_t sent, done, last_pop; uint32_t disp, tu; unsigned long pops; int off; uint64_t hold_f;
                 uint32_t dsess, ddec; int dok, dever, dwhy, dwarned; uint64_t dbad_at, dwhy_at; unsigned dwarns; } g_vf;   /* d* = decoded count */
-/* tag[] stores each picture's ring record pad (libcicplay's cpr_frame_tag: session << 16 | 1 if counted in
- * sent) so pictures never decoded before a DSP session ends can be reported as dropped (vf_lost). */
+/* tag[] stores each picture's ring record pad (libcicplay's cpr_frame_tag: session << 16, bit 0 if counted,
+ * bit 1 on the first counted SEI) so pictures never decoded before a DSP session ends can be reported as dropped (vf_lost). */
 static void vf_sent(uint32_t pts_us, uint32_t bytes, uint64_t now, uint32_t tag)
 {
     g_vf.sent += bytes;
@@ -82,10 +82,33 @@ static int vf_shown(uint32_t disp, uint64_t now)   /* the newest sent picture wi
     }
     return 0;
 }
+/* A matching DSP echo proves the previous stream has drained. Retire its
+ * unsampled tail and credit the new stream from its known zero baseline.
+ * Require the first SEI and a contiguous suffix of this session. With an
+ * older writer, a restarted reader or an already displayed first picture,
+ * the marker is absent: keep the conservative baseline. */
+static void vf_first_block(uint32_t sess, uint32_t dec, uint64_t now)
+{
+    uint32_t counted = (sess << 16) | 1u;
+    unsigned i = g_vf.w;
+    while (i != g_vf.r) {
+        uint32_t tag = g_vf.tag[--i % VF_N];
+        if (tag == counted) continue;
+        if (tag != (counted | 2u) || dec > g_vf.w - i) return;
+        if (i != g_vf.r) {
+            g_vf.done = g_vf.end[(i - 1) % VF_N];
+            g_vf.r = i;
+            g_vf.last_pop = now;
+        }
+        if (dec) vf_done(i + dec, now, 1);
+        return;
+    }
+}
 /* Process one read of the DSP decoded count (why: VFD_*; sess, dec: block session echo and decoded count when VFD_OK).
  * Each delta of n newly decoded pictures completes the n oldest in-flight pictures (up to the queue depth). The baseline
- * is taken without completing anything on the first read of a DSP session, when readability resumes, on a session change,
- * or if the count moves backward or jumps beyond the queue size (logged). Unsigned 32-bit wrap is handled naturally.
+ * is normally taken without completing anything on the first read, after a gap, or if the count moves backward or
+ * jumps beyond the queue size. A new stream with a queued first SEI has a known baseline of zero (see below).
+ * Unsigned 32-bit wrap is handled naturally.
  * If unreadable for VF_DEC_WARN_US while pictures are sent, a coded warning is logged and display completion takes over
  * with flow-control limits kept active. */
 static void vf_decoded(int why, uint32_t sess, uint32_t dec, uint64_t now)
@@ -114,6 +137,8 @@ static void vf_decoded(int why, uint32_t sess, uint32_t dec, uint64_t now)
             lg("PACE pictures count as done once the DSP decoded them: RGB block session %08x, decoded %u (the base)", (unsigned)sess, (unsigned)dec);
         else
             lg("PACE the RGB block's session %08x -> %08x: decoded %u is the new base", (unsigned)g_vf.dsess, (unsigned)sess, (unsigned)dec);
+        if (!g_vf.dever || sess != g_vf.dsess)
+            vf_first_block(sess, dec, now);
         g_vf.dok = 1; g_vf.dever = 1; g_vf.dbad_at = 0; g_vf.dwarned = 0; g_vf.dsess = sess; g_vf.ddec = dec;
         return;
     }
@@ -478,7 +503,7 @@ static int live_once(ring_hdr *r, uint32_t vlead)
     pkt_reset();
     vf_base(now_us());
     /* Check the stop file and parent PID every LOOP_CHECK_US rather than every iteration: an idle ring
-       sleeps usleep(2000) (~3 ms on the CIC, ~300 turns/s), and calling access() every turn hits procnto
+       waits for a new frame (short polls with older writers). Checking access() every turn hits procnto
        on every wakeup. CPPlugin reaps cicaalive asynchronously with waitpid(WNOHANG) after touching the
        stop file, so up to 100 ms stop latency is fine. */
     chk_at = 0;
@@ -558,7 +583,9 @@ static int live_once(ring_hdr *r, uint32_t vlead)
         }
         if (rp == wp) {
             if (waiting_idr && now - last_idr_req > 3000000u) { r->want_idr = 1; last_idr_req = now; }
-            g_cpu.sleeps++; usleep(2000); continue;
+            g_cpu.sleeps++;
+            if (!cpl_event_wait(&r->event, &r->wpos, rp)) usleep(2000);
+            continue;
         }
         if (r->size - rp < sizeof h) { r->rpos = 0; continue; }
         memcpy(&h, rbuf + rp, sizeof h);
@@ -636,6 +663,7 @@ static int live(int secs_unused)
     if (dbg_burst_on()) lg("DSP debug level 80 for %u s in every %u s while the clock block drives the clock (dbgburst), else %u", g_burst_d, g_burst_p, g_dbglvl);
     lg("VONLY no audio track: the DSP gets the picture only (its clock starts on video alone; no silent track, no fallback); the audio ring is not opened, CarPlay's sound is the DRA300's");
     r = ring_open(); if (!r) { lg("ring open failed errno=%d", errno); return 1; }
+    r->event.armed = 0;
     r->reader_pid = (uint32_t)getpid();
     g_ring = r;
     thr_mark(TH_MAIN);   /* main() also marks it */

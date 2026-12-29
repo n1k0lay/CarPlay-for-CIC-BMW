@@ -21,6 +21,7 @@
 #include <signal.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
 #include <sys/types.h>
 #include <time.h>
 #include <unistd.h>
@@ -259,6 +260,7 @@ struct video *video_open(struct display *display, const char *dump_path)
              errno);
         return v;
     }
+    cpl_event_init(&v->ring->event);
     /* As libcicaa's av_native_start: no config until the phone sends one. */
     v->ring->width = CPL_WIDTH;
     v->ring->height = CPL_HEIGHT;
@@ -357,6 +359,7 @@ static int store_params(struct video *v, const uint8_t *sps, size_t nsps, const 
         l1_set_size(0, 0);               /* width not known: the whole surface, not a window cut for another width */
     }
     dsp_vring_set_config(v->ring, avcc, (uint32_t)n);
+    cpl_event_signal(&v->ring->event);
     v->need_idr = 1;
     LOGI(TAG, "avcC %lu bytes -> ring (gen %u, %ux%u)", (unsigned long)n,
          (unsigned)v->ring->cfg_gen, (unsigned)v->ring->width, (unsigned)v->ring->height);
@@ -610,6 +613,7 @@ static void video_frame_submit(struct video *v, const uint8_t *data, size_t len,
      * not count), with this access unit's arrival for the flip thread's latency estimate (a
      * log line only: with logging off the put time stands in). */
     cpr_frame_sent(sei_len ? sei_session : 0, timing ? start : put_us);
+    cpl_event_signal(&v->ring->event);
     cpr_reader_dropped(((volatile uint32_t *)v->ring->pad)[3]);
     if (v->need_idr) {
         /* Clear any stale key-frame request queued while waiting for this IDR
@@ -664,8 +668,10 @@ void video_close(struct video *v)
         /* As libcicaa's av_native_stop: the reader sends no stale header. */
         v->ring->cfg_len = 0;
         v->ring->cfg_gen++;
+        cpl_event_signal(&v->ring->event);
         cpr_clock_disable();            /* the DSP stops publishing; the offer goes */
         clock_offer(v->ring);
+        munmap(v->ring, DSP_VRING_BYTES);  /* release our view only; the reader and shm object survive */
     }
     LOGI(TAG, "closed: %lu frames (%llu bytes) in, %lu to the ring, %lu dropped, %lu malformed, "
               "largest %u (max NAL %u; >=%u: %lu, >=%u: %lu), RGB bootstrap SEIs %lu, RGB sent (last session) %u",

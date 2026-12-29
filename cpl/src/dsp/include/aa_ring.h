@@ -5,6 +5,7 @@
 #ifndef AA_RING_H
 #define AA_RING_H
 #include <stdint.h>
+#include "cpl_ring_event.h"
 #define RING_NAME   "/cpl_live"      /* CarPlay's own name (cpl_paths.h CPL_LIVE_RING), not libcicaa's /cicaa_live */
 #define RING_MAGIC  0x4c495631u   /* 'LIV1' */
 #define RING_DATA   (2u*1024u*1024u)
@@ -20,7 +21,8 @@ typedef struct {
     volatile uint32_t cfg_gen, cfg_len;
     volatile uint32_t frames_in, frames_drop, width, height;
     uint8_t cfg[RING_CFGMAX];         /* avcC */
-    uint32_t pad[8];
+    uint32_t pad[4];
+    struct cpl_ring_event event;
 } ring_hdr;
 typedef struct { uint32_t kind, len, idr, pad; uint64_t pts_us; } ring_rec; /* + len bytes, 4-aligned */
 #define RING_BYTES (sizeof(ring_hdr)+RING_DATA)

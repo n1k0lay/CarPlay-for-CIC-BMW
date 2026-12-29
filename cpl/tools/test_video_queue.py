@@ -6,6 +6,7 @@ import tempfile
 src = Path(__file__).resolve().parents[1] / "src"
 live = (src / "dsp/cicaalive/live.inc").read_text()
 catch_up = live[live.index("#define CU_JUMP_US"):live.index("/* ---------------- reporting undelivered")]
+flow = live[live.index("#define VF_N "):live.index("static int vf_page(")]
 code = r"""
 #include <assert.h>
 #include <pthread.h>
@@ -17,9 +18,9 @@ code = r"""
 static pthread_mutex_t g_clkmu = PTHREAD_MUTEX_INITIALIZER;
 static uint32_t page[32];
 static struct { uint32_t *page; } g_cb = {page};
-static struct { unsigned cu_asks, cu_jumps, cu_drops, cu_age_max; } g_pace;
+static struct { unsigned cu_asks, cu_jumps, cu_drops, cu_age_max, done_dec, done_shown; } g_pace;
 static void lg(const char *fmt, ...) { (void)fmt; }
-""" + catch_up + r"""
+""" + flow + catch_up + r"""
 static ring_hdr *r;
 static const uint32_t tag = (7u << 16) | 1;
 static void start(unsigned offset)
@@ -46,6 +47,39 @@ static int check(unsigned now)
 }
 int main(void)
 {
+    /* The reader can outlive a phone session. The last two pictures in the
+     * old stream weren't sampled. The first new DSP block already reports 1.
+     * With vpics=3 this used to stall the very next picture for 1.5 s. */
+    const uint32_t next = (8u << 16) | 1;
+    assert(sizeof(ring_hdr) == 592 && sizeof(dsp_vring_hdr) == sizeof(ring_hdr));
+    assert(offsetof(dsp_vring_hdr, event) == 576 && offsetof(ring_hdr, event) == 576);
+    g_vf.r = g_vf.w = VF_N - 1;
+    vf_decoded(VFD_OK, 7, 0, 1);
+    vf_sent(1000, 10, 2, tag);
+    vf_sent(2000, 20, 3, tag);
+    vf_decoded(VFD_NO_BLOCK, 0, 0, 4);
+    vf_sent(3000, 30, 5, next | 2);
+    vf_sent(4000, 40, 6, next);
+    assert(g_vf.w - g_vf.r == 4 && !g_vf.done);
+    vf_decoded(VFD_OK, 8, 1, 7);
+    assert(g_vf.w - g_vf.r == 1 && g_vf.done == 60 && g_pace.done_dec == 1);
+    vf_decoded(VFD_OK, 8, 1, 8);
+    assert(g_vf.done == 60);
+    vf_decoded(VFD_OK, 8, 2, 9);
+    assert(g_vf.r == g_vf.w && g_vf.done == 100 && g_pace.done_dec == 2);
+
+    /* A reader attaching mid-stream has no reliable zero baseline. */
+    memset(&g_vf, 0, sizeof g_vf);
+    vf_sent(1000, 10, 1, tag);
+    vf_decoded(VFD_OK, 7, 1, 2);
+    assert(!g_vf.done && vf_shown(45, 3));
+    vf_sent(2000, 20, 4, next | 2);
+    vf_decoded(VFD_OK, 8, 42, 5);        /* more than sent */
+    assert(g_vf.done == 10);
+    vf_decoded(VFD_NO_BLOCK, 0, 0, 6);
+    vf_decoded(VFD_OK, 8, 1, 7);         /* a gap alone is not a reset */
+    assert(g_vf.done == 10);
+
     r = calloc(1, RING_BYTES);
     assert(r);
     start(0);

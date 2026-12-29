@@ -442,7 +442,7 @@ uint32_t cpr_frame_tag(uint32_t sei_session)
     uint32_t t = 0;
     pthread_mutex_lock(&g_lock);
     if (g_mb && g_stream_on && g_session && (g_sent_on || sei_session == g_session))
-        t = g_session << 16 | 1u;
+        t = g_session << 16 | 1u | (g_sent_on ? 0u : 2u);  /* first counted SEI resets decoded */
     pthread_mutex_unlock(&g_lock);
     return t;
 }

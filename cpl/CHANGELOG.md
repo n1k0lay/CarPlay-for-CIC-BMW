@@ -2,6 +2,12 @@
 
 A version is the date of the build, plus a number when there is more than one build that day.
 
+## 2026.12.29.2 (performance)
+
+- Wake cicaalive when a frame arrives on an empty ring. Older peers and failed semaphore setup retain the polling path.
+- Account for the first decoded frames after a reconnect, so the previous stream cannot tie up the picture limit. Release the producer's shared memory mapping on close.
+- Tested with H.264 replay and reader restarts in emulated QNX. Physical iPhone and CIC testing is still pending.
+
 ## 2026.12.29
 
 - Based on [ygoz88, ebd8c34](https://github.com/ygoz88/bmw-cic-androidauto-carplay/tree/ebd8c34), including the universal DSP image, quick USB recovery and the restart-loop guard.

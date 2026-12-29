@@ -14,6 +14,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include "../dsp/include/cpl_ring_event.h"
 
 /* ---- /cpl_live: H.264 for cicaalive (aa_ring.h) ---- */
 #define DSP_VRING_NAME   "/cpl_live"
@@ -32,7 +33,8 @@ typedef struct {
     volatile uint32_t cfg_gen, cfg_len;
     volatile uint32_t frames_in, frames_drop, width, height;
     uint8_t cfg[DSP_VRING_CFGMAX];    /* avcC */
-    uint32_t pad[8];                  /* [0..2] clock offer, [3] what cicaalive dropped (cpr_reader_dropped) */
+    uint32_t pad[4];                  /* [0..2] clock offer, [3] what cicaalive dropped (cpr_reader_dropped) */
+    struct cpl_ring_event event;
 } dsp_vring_hdr;
 
 /* One record: header + len bytes of 4-byte-length-prefixed NAL units, padded
@@ -42,8 +44,8 @@ typedef struct { uint32_t kind, len, idr, pad; uint64_t pts_us; } dsp_vring_rec;
 #define DSP_VRING_BYTES (sizeof(dsp_vring_hdr) + DSP_VRING_DATA)
 
 /* Maps the ring as libcicaa does (shm_open O_CREAT 0666, ftruncate, mmap) and
- * initialises its header if the magic does not match. NULL on failure. Never
- * unmapped: libcicaa keeps its mapping too. */
+ * initialises its header if the magic does not match. NULL on failure. The caller
+ * owns its mapping and releases it with munmap(r, DSP_VRING_BYTES). */
 dsp_vring_hdr *dsp_vring_map(const char *name);
 
 /* Writes one frame record exactly as libcicaa's ring_put() does: 4-aligned

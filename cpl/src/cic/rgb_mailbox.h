@@ -174,7 +174,8 @@ size_t cpr_sei_record(uint8_t *out, size_t cap, uint32_t *session, uint32_t *bus
 #define CPR_ARRIVALS 512u
 void cpr_frame_sent(uint32_t sei_session, uint64_t arrival_us);
 /* The record's tag, asked before it is put: session (low 16 bits) << 16 | 1 when cpr_frame_sent will
- * count it, else 0. cicaalive drops waiting records to catch up and reports those that counted in the
+ * count it, else 0. Bit 1 also marks the first counted record of a new session (decoder starts at 0).
+ * cicaalive drops waiting records to catch up and reports those that counted in the
  * ring header's pad[3] as session << 16 | dropped (mod 2^16). cpr_reader_dropped(that word) takes them off the sent count: they never reach the decoder, and with sent - decoded >= 2 for
  * good the DSP would skip every output. A word of another session is ignored. */
 uint32_t cpr_frame_tag(uint32_t sei_session);
