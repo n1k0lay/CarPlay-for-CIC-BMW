@@ -210,6 +210,8 @@ static void (*g_restart_hook)(int up);
 enum { EARLY_NONE, EARLY_RUNS, EARLY_ON };
 static volatile int g_early;
 static int64_t g_early_on;
+/* Under g_mx: watch_step saw the powered port empty, but the same iPhone may still be starting. */
+static int g_early_slow;
 static unsigned g_early_removals, g_early_inserts;
 /* The quick recovery, under g_mx: QUICK_RESET from the light reset on, within the session; QUICK_RUNS while its thread waits
  * for the phone, QUICK_HOLDS while it has it for the next open. QUICK_FAILED: the reset did not get the controller going. */
@@ -309,8 +311,13 @@ static void on_insert(struct usbd_connection *c, usbd_device_instance_t *in)
         g_inst[g_ninst++] = *in;
     if (in->path == g_dead_inst.path)
         g_inserts++;
-    if (fresh)
+    if (fresh) {
         g_unrecovered = 0;
+        if (g_early_slow && in->path == g_dead_inst.path) {
+            own = now_ms() - g_early_on < PORT_BACK_MS;
+            g_early_slow = 0;            /* only suppress the first late return on this port */
+        }
+    }
     /* Back from cp_usb_qnx_closed()'s switching. One listed as it hung is from before, its removal still to come. */
     if (fresh && g_early == EARLY_ON && in->path == g_dead_inst.path &&
         (!g_dead || in->config != g_dead_inst.config)) {
@@ -1003,6 +1010,7 @@ static int watch_step(unsigned id, int64_t since, int64_t *empty)
     nothing = nothing && now - *empty >= WATCH_EMPTY_MS;
     over = nothing || now - since >= WATCH_MS;
     if (over) {
+        g_early_slow = nothing && g_early == EARLY_ON;
         g_early = EARLY_NONE;
         g_hung_gone = 0;
     }
@@ -1054,6 +1062,8 @@ void cp_usb_qnx_closed(void)
     quick = g_quick == QUICK_RESET && !g_open && g_early != EARLY_RUNS &&
             (g_dead || g_hung_gone || now_ms() - g_quick_at < QUICK_BACK_MS);
     go = !quick && g_dead && !g_open && g_early != EARLY_RUNS && g_quick != QUICK_RUNS && g_quick != QUICK_HOLDS;
+    if (go || quick)
+        g_early_slow = 0;
     if (go)
         g_early = EARLY_RUNS;
     if (quick)
@@ -2500,6 +2510,7 @@ static void *quick_main(void *arg)
         if (conn)
             conn_put();
         pthread_mutex_lock(&g_mx);
+        g_early_slow = 0;
         g_early = EARLY_RUNS;
         g_quick = QUICK_NONE;
         pthread_mutex_unlock(&g_mx);

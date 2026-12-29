@@ -53,7 +53,7 @@ static int64_t g_unstick_at, g_out_since[2], g_stalled_at, g_early_on, g_now;
 static uint32_t g_last_in;
 static struct qdev *g_open;
 enum { EARLY_NONE, EARLY_RUNS, EARLY_ON };
-static int g_early;
+static int g_early, g_early_slow;
 enum { QUICK_NONE, QUICK_RESET, QUICK_RUNS, QUICK_HOLDS, QUICK_FAILED };
 static int g_quick, g_quick_want, g_quick_use = 1;
 static int64_t g_quick_at;
@@ -162,7 +162,7 @@ static struct qdev q;
 static void hang(int watch)
 {
     memset(&g_rec, 0, sizeof g_rec);
-    g_line[0] = 0; w_on = 0;
+    g_line[0] = 0; w_on = 0; g_early_slow = 0;
     g_now = 10000; connected = watch; listed = plugged = 1; listed_cfg = 6; gone_at = back_at = 0;
     n_cycle = n_restart = n_arrived = late_ms = sick = 0;
     g_inst[0] = phone(6); g_ninst = watch; g_early = EARLY_NONE; g_quick = QUICK_NONE; want_at = ncm = held = busy_until = mute = no_return = n_asked = 0; g_unrecovered = g_hung_gone = g_lost = 0;
@@ -255,10 +255,15 @@ int main(void)
         plugged = 1; step = TRIED_NONE;
         assert(reopen(&step) == 0 && n_cycle == 1 && !n_restart);
 
-        /* plugged in again within the 7 s: a plug-in */
+        /* A slow return after the port was switched is not a new plug-in. A second arrival is. */
         hang(w); g_open = NULL;
         cp_usb_qnx_closed(); back_at = 0; plugged = 0; sleep_ms(2600);
-        if (w) { plugged = 1; back_at = g_now + 1; sleep_ms(5); assert(n_arrived == 1); }
+        if (w) {
+            plugged = 1; back_at = g_now + 1; sleep_ms(5);
+            assert(!n_arrived && has_new());
+            gone_at = g_now + 1; back_at = g_now + 20; sleep_ms(25);
+            assert(n_arrived == 1);
+        }
 
         /* the port reads empty for 1.5 s with the phone plugged in: not unplugged */
         hang(w); g_open = NULL;
