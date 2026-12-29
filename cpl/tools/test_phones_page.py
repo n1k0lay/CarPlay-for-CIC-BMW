@@ -73,6 +73,7 @@ code = r"""
 static int g_lang = CPL_LANG_EN;
 #include "cic/cpl_hmi_api.h"
 #include "bt/bt_phones.h"
+#include "bt/bt_name.h"
 static char g_icon[300];
 #define CPL_PHONE_ICON g_icon
 static char g_own[300], g_log[300];
@@ -180,7 +181,13 @@ int main(int, char** v) {
     g_lang = CPL_LANG_RU;
     p.last = 1; strcpy(p.name, "iPhone"); phone_row_text(t, p, A);
     assert(!strcmp(t, "iPhone (посл.) (подключение…)") && pr_width(t) <= PR_ROW_WIDTH);
-    p.last = 0; p.main = 1; strcpy(p.name, "Телефон Александра"); phone_row_text(t, p, A);
+    const char* raw_name = " Телефон Александра";
+    char saved[BT_PHONE_NAME];
+    bt_name_keep((const unsigned char*)raw_name, strlen(raw_name), saved, sizeof saved);
+    assert(!strcmp(saved, raw_name + 1));
+    bt_name_show(saved, BT_NAME_CYRILLIC, p.name, sizeof p.name);
+    assert(!strcmp(p.name, "Телефон Александра"));
+    p.last = 0; p.main = 1; phone_row_text(t, p, A);
     assert(!strncmp(t, "Тел", strlen("Тел")) && strstr(t, "... (осн.) (подключение…)") && pr_width(t) <= PR_ROW_WIDTH);
     p.main = 0; g_lang = CPL_LANG_EN;
     p.here = p.last = 1; strcpy(p.name, "Short"); phone_row_text(t, p, 0); assert(!strcmp(t, "Short (last) (connected)"));

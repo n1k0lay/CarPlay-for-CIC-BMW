@@ -11,7 +11,7 @@
  * day on, N 2 or higher; nothing compares it): logged at start (libcicplay, CPPlugin), sent to the phone as the accessory's firmware version, written to
  * the stick's VERSION by cpl/tools/build.py (the installer's first line). Set
  * it for every stick. */
-#define CPL_VERSION "2026.12.26.10"
+#define CPL_VERSION "2026.12.29"
 #define CPL_DIR                                                                \
   "/mnt/hbdebug/cpl" /* HDD: binaries + MFi identity (installer) */
 #define CPL_LOGS_ON CPL_DIR "/logs.on" /* exists = logging enabled */
@@ -37,6 +37,10 @@
 #define CPL_AUXSRC CPL_DIR "/auxsrc"
 #define CPL_AUXSRC_STATE "/dev/shmem/cpl.auxsrc"
 #define CPL_NOSVS_ON CPL_DIR "/nosvs.on"
+/* Spawns of auxsrc nosvs, one a second, before the plugin gives up: one failed
+ * while the CIC started (pid -1 at 9.8 s) and auxsrc dec2 ran 13 s later. 12
+ * fit into the shorter of the auto-open thread's waits. */
+#define CPL_NOSVS_SPAWN_TRIES 12
 /* The echo canceller's filter length in its frames of 8 ms (libsse
  * sse_AECFiltLen, 2..64). libsse's own default is 6 (~48 ms of echo), which is
  * too short for the cabin echo tail on B1107-501-1121A; 16 covers 128 ms. If
@@ -85,6 +89,19 @@
 #define CPL_DARK_TXT CPL_DIR "/dark.txt" /* the choice made on the "Dark mode" page (dark_mode.h); none: never */
 #define CPL_AUTO_MARK CPL_DIR "/autostart.run"
 #define CPL_AUTO_RETRY CPL_DIR "/autostart.retry"
+/* The loop guard (plugin/cpl_guard.h): this start's mark with the counts of failed starts, and CarPlay off. */
+#define CPL_GUARD_RUN CPL_DIR "/start.run"
+#define CPL_GUARD_RUN_NEW CPL_DIR "/start.run.new"
+#define CPL_GUARD_OFF CPL_DIR "/start.off"
+#define CPL_GUARD_OK_S 60   /* HmiMain has run this long after cpl_create: the start was good */
+#define CPL_GUARD_CRASHES 2 /* HmiMain crashes in a row that switch CarPlay off */
+#define CPL_GUARD_CUTS 5    /* starts in a row cut short without a crash dump that do */
+/* An HmiMain that is not listed (plugin/cpl_hmi_auto.h): the switch (off unless the stick sets it), the addresses the
+ * installer found, and the mark of their use. */
+#define CPL_HMI_AUTO_ON CPL_DIR "/findhmi.on"
+#define CPL_HMI_AUTO_FILE CPL_DIR "/hmi_auto.bin"
+#define CPL_HMI_AUTO_MARK CPL_DIR "/hmi_auto.run"
+#define CPL_HMI_AUTO_MARK_NEW CPL_DIR "/hmi_auto.run.new"
 #define CPL_HMI_CORE "/mnt/hbdebug/core/HmiMain.core" /* its newest crash dump */
 #define CPL_AUTO_DELAY_S                                                       \
   20 /* watcher armed at the earliest this long after plugin create */
@@ -116,9 +133,15 @@
   3 /* failed USB watches while io-usb is up -> "noUSB" until the button */
 #define CPL_AUTO_USB_RETRY_MS 10000
 #define CPL_AUTO_OK_MS 10000
+/* The phone left with its picture on the screen: the display stops this long after, not with the session, which stays
+ * for screen mirroring and calls the phone back. In logs a phone back from a short drop needed up to 21 s, any other
+ * 35 s or more. */
+#define CPL_PHONE_GONE_MS 25000
 /* The automatic Connect's job has not run on the HMI thread: given up after
  * CPL_AUTO_JOB_MS, but after CPL_AUTO_JOB_MAX_MS while the session started ahead of
- * it is alive (seen: 30.3 s in the queue, with the phone connected after 12). */
+ * it is alive (seen: 30.3 s in the queue, with the phone connected after 12).
+ * CPL_AUTO_JOB_MAX_MS is also how long a display start that has not begun waits
+ * while its session is alive (seen: 71 s). */
 #define CPL_AUTO_JOB_MS 20000
 #define CPL_AUTO_JOB_MAX_MS 120000
 #define CPL_AUTO_COOLDOWN_MS                                                   \
@@ -131,9 +154,18 @@
   60000 /* a session whose picture came this long before its end: the count   \
            starts again (usb_again.h). So does a Connect the user pressed */
 #define CPL_USB_AGAIN_GIVE_UP_MS 30000
+/* After a hang with the phone still listed: this long after the session's end. The last session's L1 surfaces are freed
+ * 2.3 to 2.6 s after it, and the phone is not back before about 5 s. */
+#define CPL_USB_AGAIN_REST_MS 3000
 /* The same if the phone was reported removed at the hang: once something has been
  * on the port again for this long, and the last session's display is closed. */
 #define CPL_USB_AGAIN_SETTLE_MS 1000
+/* The same while the quick recovery has the phone or is getting it (usb_qnx.c): only the last session's display is waited
+ * for, looked at this often. */
+#define CPL_USB_AGAIN_QUICK_MS 500
+#define CPL_USB_AGAIN_LOOK_MS 200
+/* Exists: no quick recovery after a USB hang, only the port's power off and on, as in 2026.12.26.14. */
+#define CPL_QUICKREC_OFF CPL_DIR "/quickrec.off"
 /* Clamp R on after the session it ended: the automatic Connect is given up this long after (the old session's close
  * and the cooldown come first). */
 #define CPL_CLAMP_AGAIN_GIVE_UP_MS 60000
@@ -205,8 +237,11 @@
   5000 /* no answer to a 0x31 / 0x80 request by then: taken as granted /       \
           released */
 #define CPL_VOICE_TRIES                                                        \
-  3 /* 0x31 refused this many times in one voice episode: given up */
+  3 /* 0x31 refused this many times in one voice episode: asked for again      \
+       only while the phone has the mic open, every CPL_VOICE_SLOW_MS; not     \
+       answered at all the last time: given up */
 #define CPL_VOICE_RETRY_MS 3000
+#define CPL_VOICE_SLOW_MS 5000
 #define CPL_MEDIA_TRIES                                                        \
   3 /* the media connection 0x80 requested again after voice, at most */
 #define CPL_MEDIA_RETRY_MS 2000
@@ -242,8 +277,8 @@
 #endif
 #define CPL_LIVE_STOP "/dev/shmem/cpl.live.stop"
 /* cicaalive's exit status when the DSP is stuck (a stream buffer never given back, or stream 0x20 still held by an
- * earlier session): only a DSP reboot frees it, so the next session reboots the DSP (dsp_patch_ensure). The same
- * value as cicaalive's aap_paths.h AAP_EXIT_DSP_STUCK: change them together. */
+ * earlier session): only a DSP reboot frees it, so the plugin reboots it before the next display start
+ * (dsp_patch_ensure). The same value as cicaalive's aap_paths.h AAP_EXIT_DSP_STUCK: change them together. */
 #define CPL_LIVE_EXIT_DSP_STUCK 3
 #define CPL_LIVE_RING "/cpl_live"
 #define CPL_AA_LIVE_RING "/cicaa_live"
