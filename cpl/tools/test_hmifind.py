@@ -117,7 +117,9 @@ def distances():
 def check_tables():
     prof, cam = tables()
     ref, dist = reference(), distances()
-    assert len(prof) == 23 and len(cam) == 23 and len(dist) == 13 and len(NAMES) == 34, (len(prof), len(cam), len(dist), len(NAMES))
+    assert len(prof) == 24 and len(cam) == 24 and len(dist) == 13 and len(NAMES) == 34, (len(prof), len(cam), len(dist), len(NAMES))
+    assert prof.keys() == cam.keys()
+    assert not prof["B1003-500-0947D (Build 53)"][1]  # The early E-series layout needs its explicit profile.
     fit = []
     for name, (x, std) in prof.items():
         v = {n: x.get(a, a) for n, a in ref.items()}
