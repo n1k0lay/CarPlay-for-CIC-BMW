@@ -48,6 +48,9 @@ with tempfile.TemporaryDirectory() as tmp:
     tmp = Path(tmp)
     car, usb = tmp / "car", tmp / "usb"
     usb.mkdir()
+    (usb / "CPL").mkdir()
+    marker = usb / "CPL/install.sh"
+    marker.touch()
     subprocess.run(["cp", "-R", root / "cpl/stick/CPLSET", usb / "CPLSET"], check=True)
     stick = usb / "CPLSET"
     (tmp / "m.c").write_text(menu)
@@ -91,6 +94,17 @@ with tempfile.TemporaryDirectory() as tmp:
         assert not (car / name).exists(), name
     for name in kept:
         assert (car / name).read_text() == "mine", name
+    (stick / "switches.list").write_bytes(b"test.on\r\n\r\nmaxfps.txt\r\n")
+    (stick / "test.on").touch()
+    install(car, usb)
+    assert (car / "test.on").exists() and not (car / "maxfps.txt").exists()
+    (stick / "test.on").unlink()
+    marker.unlink()  # the USB stick was removed during the settings pass
+    install(car, usb)
+    assert (car / "test.on").exists()
+    marker.touch()
+    install(car, usb)
+    assert not (car / "test.on").exists()
     (stick / "nosvs.on").write_text("")
     install(car, usb)
     assert (car / "nosvs.on").exists() and not (car / "usbfs.on").exists()

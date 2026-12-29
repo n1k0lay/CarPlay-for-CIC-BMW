@@ -106,7 +106,10 @@ cpl_switches() {
         fi
         inst "$USB/CPLSET/$N" "$CDIR/$N" 644 && echo "SWITCH_SET $N"
     done
+    CR=$(printf '\r')
     for N in $CPL_SWITCHES; do
+        N=${N%"$CR"}    # switches.list saved with Windows line endings
+        [ -n "$N" ] || continue
         case "$N" in */* | .* | -*)
             echo "SWITCH_REFUSED $N"
             continue
@@ -116,9 +119,12 @@ cpl_switches() {
         if [ "$N" = nosvs.on ] && [ "$AUTO_NOSVS" = 1 ]; then
             continue
         elif [ -f "$USB/CPLSET/$N" ]; then
-            inst "$USB/CPLSET/$N" "$CDIR/$N" 644 || echo "SWITCH_FAILED $N"
-            echo "SWITCH_SET $N"
-        elif [ -f "$CDIR/$N" ]; then
+            if inst "$USB/CPLSET/$N" "$CDIR/$N" 644; then
+                echo "SWITCH_SET $N"
+            else
+                echo "SWITCH_FAILED $N"
+            fi
+        elif [ -f "$CDIR/$N" ] && [ -f "$USB/CPL/install.sh" ]; then
             rm -f "$CDIR/$N" && echo "SWITCH_REMOVED $N (not on stick)"
         fi
     done
@@ -160,12 +166,15 @@ cpl_dsp() {
     FB=/tmp/cpl_blob.bin
     if [ -f "$SB" ]; then
         if "$V" fit "$SB" "$FB" && "$V" blob "$FB"; then
-            inst "$FB" "$BLOB" 644 || rm -f "$BLOB"
+            inst "$FB" "$BLOB" 644 || { rm -f "$FB"; return 1; }
         else
+            [ -f "$CPAY/install.sh" ] || return 1
             echo "DSP_BLOB_NOT_FITTED (see the lines above: not installed)"
             rm -f "$BLOB"
         fi
         rm -f "$FB"
+    elif [ ! -f "$CPAY/install.sh" ]; then
+        return 1
     elif [ -f "$BLOB" ]; then
         rm -f "$BLOB" && echo "DSP_BLOB_REMOVED (not on the stick)"
     fi
@@ -346,8 +355,15 @@ cpl_install() {
     cpl_retired
     cpl_switches
     prog "80 INSTALLING PLUGIN"
+    # Do not let a disappearing stick trigger the low-space fallback on flash.
+    for S in so manifest; do
+        cp "$CPAY/CPPlugin.$S" "$CTMP.$S" && "$V" verify "$CTMP.$S" "$CPAY/CPPlugin.$S" || {
+            echo "CPL_STAGE_FAILED CPPlugin.$S"
+            return 1
+        }
+    done
     CCHG=0
-    for S in so manifest; do "$V" verify "$CTARGET/CPPlugin.$S" "$CPAY/CPPlugin.$S" || CCHG=1; done
+    for S in so manifest; do "$V" verify "$CTARGET/CPPlugin.$S" "$CTMP.$S" || CCHG=1; done
     [ -f "$CTARGET/CPPlugin.xml" ] && CCHG=1
     if [ "$CCHG" = 1 ]; then
         flush
@@ -366,10 +382,10 @@ cpl_install() {
         fi
         for S in so manifest; do
             [ "$COK" = 1 ] || break
-            "$V" verify "$CTARGET/CPPlugin.$S" "$CPAY/CPPlugin.$S" && continue
-            if cp "$CPAY/CPPlugin.$S" "$CTARGET/.CPPlugin.$S.new" && "$V" verify "$CTARGET/.CPPlugin.$S.new" "$CPAY/CPPlugin.$S"; then
+            "$V" verify "$CTARGET/CPPlugin.$S" "$CTMP.$S" && continue
+            if cp "$CTMP.$S" "$CTARGET/.CPPlugin.$S.new" && "$V" verify "$CTARGET/.CPPlugin.$S.new" "$CTMP.$S"; then
                 chmod 555 "$CTARGET/.CPPlugin.$S.new"
-                mv -f "$CTARGET/.CPPlugin.$S.new" "$CTARGET/CPPlugin.$S" && "$V" verify "$CTARGET/CPPlugin.$S" "$CPAY/CPPlugin.$S" || COK=0
+                mv -f "$CTARGET/.CPPlugin.$S.new" "$CTARGET/CPPlugin.$S" && "$V" verify "$CTARGET/CPPlugin.$S" "$CTMP.$S" || COK=0
             else
                 # Tight /mnt/EFS_RO NOR flash: remove the old file first so we do not need 2x live space at once,
                 # unless df shows that even then the new one would not fit (no df figure: try anyway).
@@ -378,7 +394,7 @@ cpl_install() {
                     cpl_free_kb "$CTARGET"
                     cpl_size_kb "$CTARGET/CPPlugin.$S"
                     OLDKB=$SZKB
-                    cpl_size_kb "$CPAY/CPPlugin.$S"
+                    cpl_size_kb "$CTMP.$S"
                     if [ -n "$FREEKB" ] && [ -n "$OLDKB" ] && [ -n "$SZKB" ] && [ $((FREEKB + OLDKB)) -lt "$SZKB" ]; then
                         echo "CPL_PLUGIN_NO_SPACE CPPlugin.$S (needs $SZKB KB, $FREEKB KB free + $OLDKB KB of the old file; old file kept)"
                         COK=0
@@ -387,7 +403,7 @@ cpl_install() {
                         rm -f "$CTARGET/CPPlugin.$S"
                         CGONE=1
                         flush
-                        cp "$CPAY/CPPlugin.$S" "$CTARGET/CPPlugin.$S" && chmod 555 "$CTARGET/CPPlugin.$S" && "$V" verify "$CTARGET/CPPlugin.$S" "$CPAY/CPPlugin.$S" || COK=0
+                        cp "$CTMP.$S" "$CTARGET/CPPlugin.$S" && chmod 555 "$CTARGET/CPPlugin.$S" && "$V" verify "$CTARGET/CPPlugin.$S" "$CTMP.$S" || COK=0
                     fi
                 else
                     COK=0
@@ -420,7 +436,7 @@ cpl_install() {
             continue
         }
         rm -f "$ALT/CPL/CPPlugin.xml"
-        inst "$CPAY/CPPlugin.manifest" "$ALT/CPL/CPPlugin.manifest" 644
+        inst "$CTMP.manifest" "$ALT/CPL/CPPlugin.manifest" 644
     done
     cpl_guard_reset
     ls -l "$CTARGET" "$CDIR"
@@ -525,10 +541,12 @@ cpl_info() {
     echo "CICINFO_WRITTEN"
 }
 
+CTMP=/tmp/cpl_plugin.$$
 cpl_install || {
     echo "CPL_INSTALL_STOPPED (what was installed before the error stays; CarPlay may not work)"
     CPL_FAILED=1
 }
+rm -f "$CTMP.so" "$CTMP.manifest"
 prog "95 READING CIC INFO"
 cpl_info
 flush
