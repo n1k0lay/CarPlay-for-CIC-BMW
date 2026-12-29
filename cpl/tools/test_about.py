@@ -71,7 +71,7 @@ for lang in range(9):
     page = {int(m): t for l, m, t in sent if int(l) == lang and m != "758"}
     assert list(page) == rows, (lang, len(page), len(rows))
     assert page[1100] == "CarPlay for CIC BMW"
-    assert page[1104] + page[1105] == "github.com/gozmanyoni/bmw-cic-androidauto-carplay"
+    assert page[1104] + page[1105] == "github.com/ygoz88/bmw-cic-androidauto-carplay"
     for m, t in page.items():
         assert t and (m in info or len(t) <= 36), (lang, t)
 assert run.returncode == len(rows) and rows[-1] not in info

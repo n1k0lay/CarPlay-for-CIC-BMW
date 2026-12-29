@@ -2,11 +2,11 @@
 
 > **Free software, made by the community, for the community. You should never have to pay for it. If someone sold it to you,
 > ask for your money back.**
-> Get it free at https://github.com/gozmanyoni/bmw-cic-androidauto-carplay.
+> Get it free at https://github.com/ygoz88/bmw-cic-androidauto-carplay.
 
 ## Русская сборка CarPlay
 
-Форк [gozmanyoni](https://github.com/gozmanyoni/bmw-cic-androidauto-carplay) на базе `9a89052`. Меню плагина следует языку CIC. Поддерживаются обычная и ZIP-база текстов. Добавлен перевод экранов телефона, сопряжения и тёмной темы. Заголовки и кнопки передаются в CIC через UTF-16. Язык интерфейса iPhone задаётся на телефоне.
+Основа сборки [ygoz88, ebd8c34](https://github.com/ygoz88/bmw-cic-androidauto-carplay/tree/ebd8c34). Из [wdijahah/bmw-cic-mmi](https://github.com/wdijahah/bmw-cic-mmi) перенесены отдельные изменения из milestone и открытых PR. [Список изменений](cpl/CHANGELOG.md). Меню плагина следует языку CIC. Поддерживаются обычная и ZIP-база текстов. Добавлен перевод экранов телефона, сопряжения и тёмной темы. Заголовки и кнопки передаются в CIC через UTF-16. Язык интерфейса iPhone задаётся на телефоне.
 
 В [сборке с GCC 13](cpl/README.md#building-the-stick) исправлено выравнивание сегментов CPPlugin.so для загрузчика QNX 6.3.2. Меню проверено в IDEmu на профиле F13-US. Подключение iPhone, звук, видео и работа в автомобиле не проверены.
 
@@ -18,8 +18,8 @@ used with the iDrive controller and the car's own speakers. No extra screen or v
 
 This fork works mainly on CarPlay: a smoother full-screen picture, recovery when USB stops, and settings on the CIC's screen.
 
-**Current CarPlay version: 2026.12.27.5** ([what changed](cpl/CHANGELOG.md)). It reconnects sooner after a USB hang and has a guard against restart loops. A test build with
-the same USB code ran in one car for about a minute of pictures, with one USB hang: CarPlay was back by itself after 9.9 seconds. See [Tested on](#tested-on).
+**Fork build 2026.12.29** is based on **upstream 2026.12.27.5** ([what changed](cpl/CHANGELOG.md)). It reconnects sooner after a USB hang and has a guard against restart loops. An upstream test build with
+quick USB recovery ran in one car for about a minute of pictures, with one USB hang: CarPlay was back by itself after 9.9 seconds. See [Tested on](#tested-on).
 
 > [!CAUTION]
 > **Unofficial software for a car's head unit, with no warranty and no guarantee of any kind.** It may not work, it may stop working, and it can

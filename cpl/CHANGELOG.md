@@ -2,6 +2,15 @@
 
 A version is the date of the build, plus a number when there is more than one build that day.
 
+## 2026.12.29
+
+- Based on [ygoz88, ebd8c34](https://github.com/ygoz88/bmw-cic-androidauto-carplay/tree/ebd8c34), including the universal DSP image, quick USB recovery and the restart-loop guard.
+- Selected changes from [wdijahah/bmw-cic-mmi](https://github.com/wdijahah/bmw-cic-mmi/tree/4a04435) and [community pull requests](https://github.com/wdijahah/bmw-cic-mmi/pulls) were adapted for this fork. Some of those proposals are still under review.
+- Installation and startup now tolerate removal of the stick after staging, a late HDD and delayed wireless hardware. Added support for B1003-500-0947D Build 53 and checks for missing HMI services (#28, #251, #256, #297, #328, #371).
+- Improved the first picture, return to CarPlay after background calls and brief stops, DSP recovery and detection of a returning iPhone (#166, #233, #246, #276, #333, #334, #335, #342, #346, #347, #375). Kept the upstream USB recovery path.
+- Added 16 kHz call audio, microphone retries, AAC recovery, phone name handling for non-Latin scripts and optional steering wheel MODE control (#258, #273, #277, #345, #364).
+- No in-car verification of this fork build yet.
+
 ## 2026.12.27.5
 
 - **USB: an iPhone unplugged after a hang is noticed.** The port is watched for up to 30 s after a hang; empty for 2 s, the iPhone was

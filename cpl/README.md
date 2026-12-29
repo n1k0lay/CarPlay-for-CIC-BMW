@@ -2,7 +2,7 @@
 
 > **Free software, made by the community, for the community. You should never have to pay for it. If someone sold it to you,
 > ask for your money back.**
-> Get it free at https://github.com/gozmanyoni/bmw-cic-androidauto-carplay.
+> Get it free at https://github.com/ygoz88/bmw-cic-androidauto-carplay.
 
 CPPlugin and libcicplay: wired and wireless Apple CarPlay on the CIC HIGH head unit (QNX 6.3.2, SH4), with its
 installer and the stick's settings. It is installed by its own USB stick and leaves Android Auto (`../aa/`) alone.
@@ -368,12 +368,16 @@ starts the launcher at all without a working HmiMain is not known.
 
 ## Supported HmiMain builds
 
+On B0909, B1003, B1009 and B1103 the older USB host driver may require a CIC restart after an iPhone USB hang.
+The B1003 Build 53 profile is untested here. See [the MMI driver notes](https://github.com/wdijahah/bmw-cic-mmi/commit/9d2247efaf6c77e0dca372fa30393cb5c2a5954a).
+
 | HmiMain build                             | Date       | DSP image | Status |
 | ----------------------------------------- | ---------- | --------- | ------ |
 | `CIC_L6_Release B1108-520-0835C` Build 5  | 2008/08/25 | 2021600   | ❌     |
 | `CIC_L6_Release B0903-500-0846A` Build 43 | 2008/11/10 | 2021600   | ❌     |
 | `CIC_L6_Release B0909-500-0920E` Build 84 | 2009/05/27 | 2026684   | 🟡     |
 | `CIC_L6_Release B1003-500-0947B` Build 51 | 2009/11/13 | 2026684   | 🟡     |
+| `CIC_L6_Release B1003-500-0947D` Build 53 | 2010/03/25 | 2026684   | 🟡     |
 | `CIC_L6_1009 B1009-500-1019C` Build 91    | 2010/05/06 | 2356132   | ✅     |
 | `CIC_L6_1009 B1009-500-1023AJ` Build 100  | 2010/06/09 | 2356132   | 🟡     |
 | `CIC_L6_1009 B1009-500-1023B` Build 103   | 2010/06/14 | 2362232   | 🟡     |
