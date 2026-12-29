@@ -16,7 +16,7 @@ static const char *const kCplCreditNames[] = {
     "ChadS24",                    /* git: Chad|Chad Sauerbry */
     "dertechnikfrea",             /* git: dertechnikfrea */
     "DutchE91",                   /* git: DutchE91 */
-    "frvnzz",                     /* git: Franz */
+    "frvnzz",                     /* git: Franz|frvnzz */
     "FullBashes",                 /* git: FullBashes */
     "gozmanyoni",                 /* git: Yoni Gozman|gozmanyoni */
     "Hashmi92",                   /* git: Hammad */
